@@ -1,0 +1,114 @@
+# 数据模型
+
+本文档基于 `docs/requirements/00-overview.md` 与三份 P0 模块 SRS（`01-publish-browse.md`、`02-exchange-request.md`、`03-transaction-order.md`）定义 MVP 数据模型。所有字段类型与约束以通用 SQL 类型为准；外键关系按主键 ID 引用。
+
+## 1. 实体总览
+
+| 实体 | 主键 | 说明 |
+| --- | --- | --- |
+| User | id | 用户身份（发布者与候选用户） |
+| Category | id | 物品分类 |
+| Item | id | 闲置物品 |
+| ItemImage | id | 物品图片 |
+| ExchangeRequest | id | 交换/成交请求 |
+| Trade | id | 交易订单 |
+
+共 6 个实体（满足至少 5 个的要求）。
+
+## 2. 实体定义
+
+### 2.1 User
+
+| 字段 | 类型 | 约束 |
+| --- | --- | --- |
+| id | INTEGER | 主键，自增 |
+| username | VARCHAR(64) | NOT NULL，唯一 |
+| email | VARCHAR(255) | NOT NULL，唯一 |
+| created_at | TIMESTAMP | NOT NULL，默认当前时间 |
+
+外键：无。
+
+### 2.2 Category
+
+| 字段 | 类型 | 约束 |
+| --- | --- | --- |
+| id | INTEGER | 主键，自增 |
+| name | VARCHAR(64) | NOT NULL，唯一 |
+
+外键：无。
+
+### 2.3 Item
+
+| 字段 | 类型 | 约束 |
+| --- | --- | --- |
+| id | INTEGER | 主键，自增 |
+| seller_id | INTEGER | NOT NULL，外键 → User.id |
+| category_id | INTEGER | NOT NULL，外键 → Category.id |
+| name | VARCHAR(128) | NOT NULL |
+| description | TEXT | NULL |
+| trade_method | VARCHAR(32) | NOT NULL，枚举：自提 / 邮寄 / 线下交换 |
+| status | VARCHAR(16) | NOT NULL，枚举：正常 / 已下架 / 已删除 |
+| created_at | TIMESTAMP | NOT NULL，默认当前时间 |
+
+外键：seller_id → User.id；category_id → Category.id。
+
+### 2.4 ItemImage
+
+| 字段 | 类型 | 约束 |
+| --- | --- | --- |
+| id | INTEGER | 主键，自增 |
+| item_id | INTEGER | NOT NULL，外键 → Item.id |
+| url | VARCHAR(512) | NOT NULL |
+| created_at | TIMESTAMP | NOT NULL，默认当前时间 |
+
+外键：item_id → Item.id。
+
+### 2.5 ExchangeRequest
+
+| 字段 | 类型 | 约束 |
+| --- | --- | --- |
+| id | INTEGER | 主键，自增 |
+| from_user_id | INTEGER | NOT NULL，外键 → User.id |
+| target_item_id | INTEGER | NOT NULL，外键 → Item.id |
+| request_type | VARCHAR(16) | NOT NULL，枚举：交换 / 成交 |
+| trade_method | VARCHAR(32) | NOT NULL，枚举：自提 / 邮寄 / 线下交换 |
+| status | VARCHAR(16) | NOT NULL，枚举：待处理 / 已接受 / 已拒绝 / 已取消 |
+| created_at | TIMESTAMP | NOT NULL，默认当前时间 |
+
+外键：from_user_id → User.id；target_item_id → Item.id。
+
+同一目标物品 + 同一发起人，同一时刻最多允许一条 `status = 待处理` 的请求。
+
+### 2.6 Trade
+
+| 字段 | 类型 | 约束 |
+| --- | --- | --- |
+| id | INTEGER | 主键，自增 |
+| request_id | INTEGER | NOT NULL，外键 → ExchangeRequest.id |
+| status | VARCHAR(16) | NOT NULL，枚举：待处理 / 已接受 / 已完成 / 已取消 |
+| created_at | TIMESTAMP | NOT NULL，默认当前时间 |
+| completed_at | TIMESTAMP | NULL |
+
+外键：request_id → ExchangeRequest.id。
+
+## 3. 关系与约束
+
+- User 1:N Item（通过 seller_id）。
+- Category 1:N Item。
+- Item 1:N ItemImage（通过 item_id）。
+- User 1:N ExchangeRequest（通过 from_user_id）。
+- Item 1:1 ExchangeRequest（通过 target_item_id，MVP 约束）。
+- ExchangeRequest 1:0..1 Trade（通过 request_id）。
+- 状态机约束（见 `02-api-contract.md`）：ExchangeRequest 状态机为 待处理 → 已接受/已拒绝/已取消；Trade 状态机为 待处理 → 已接受 → 已完成，或 已接受 → 已取消。
+
+## 4. 索引建议
+
+- `Item(seller_id)`：查询"我发布的物品"。
+- `Item(category_id)`：分类筛选。
+- `Item(status)`：列表默认过滤正常状态。
+- `ItemImage(item_id)`：查询物品图片。
+- `ExchangeRequest(from_user_id)`：查询"我发起的请求"。
+- `ExchangeRequest(target_item_id)`：查询"针对某物品的请求"。
+- `ExchangeRequest(status)`：状态筛选。
+- `Trade(request_id)`：查询交易。
+- `Trade(status)`：交易状态筛选。
