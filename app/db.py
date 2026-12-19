@@ -1,0 +1,79 @@
+import sqlite3
+
+from flask import current_app, g
+
+SCHEMA = """
+CREATE TABLE User (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username VARCHAR(64) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE Category (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name VARCHAR(64) NOT NULL UNIQUE
+);
+CREATE TABLE Item (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    seller_id INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
+    name VARCHAR(128) NOT NULL,
+    description TEXT,
+    trade_method VARCHAR(32) NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT '正常',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (seller_id) REFERENCES User(id),
+    FOREIGN KEY (category_id) REFERENCES Category(id)
+);
+CREATE TABLE ItemImage (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id INTEGER NOT NULL,
+    url VARCHAR(512) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (item_id) REFERENCES Item(id)
+);
+CREATE TABLE ExchangeRequest (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    from_user_id INTEGER NOT NULL,
+    target_item_id INTEGER NOT NULL,
+    request_type VARCHAR(16) NOT NULL,
+    trade_method VARCHAR(32) NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT '待处理',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (from_user_id) REFERENCES User(id),
+    FOREIGN KEY (target_item_id) REFERENCES Item(id)
+);
+CREATE TABLE Trade (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    request_id INTEGER NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT '待处理',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP,
+    FOREIGN KEY (request_id) REFERENCES ExchangeRequest(id)
+);
+"""
+
+
+def init_db(connection):
+    connection.executescript(SCHEMA)
+    connection.commit()
+
+
+def get_db():
+    if "db" not in g:
+        database = current_app.config["DATABASE"]
+        if database == ":memory:":
+            connection = current_app.config.setdefault(
+                "_db_conn", sqlite3.connect(":memory:")
+            )
+        else:
+            connection = sqlite3.connect(database)
+        connection.row_factory = sqlite3.Row
+        g.db = connection
+    return g.db
+
+
+def init_db_for_app(app):
+    with app.app_context():
+        init_db(get_db())
