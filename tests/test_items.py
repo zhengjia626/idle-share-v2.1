@@ -181,3 +181,23 @@ def test_get_item_returns_detail_fields(app, client):
         assert field in body
     assert body["category"] == "books"
     assert body["images"] == ["http://example.com/desk.jpg"]
+
+
+def test_list_items_default_per_page(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(client, token)
+    assert resp.status_code == 201
+    list_resp = client.get("/api/items", headers=auth_header(token))
+    body = list_resp.get_json()
+    assert body["per_page"] == 20
+
+
+def test_list_items_includes_category_name(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(client, token)
+    assert resp.status_code == 201
+    list_resp = client.get("/api/items", headers=auth_header(token))
+    body = list_resp.get_json()
+    assert body["data"][0]["category"] == "books"
