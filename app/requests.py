@@ -126,6 +126,15 @@ def respond_request(request_id):
         "UPDATE ExchangeRequest SET status = ? WHERE id = ?",
         (new_status, request_id),
     )
+    if new_status == "已接受":
+        exists = conn.execute(
+            "SELECT 1 FROM Trade WHERE request_id = ?", (request_id,)
+        ).fetchone()
+        if exists is None:
+            conn.execute(
+                "INSERT INTO Trade (request_id, status)"
+                " VALUES (?, '待处理')", (request_id,)
+            )
     conn.commit()
     row = fetch_request(conn, request_id)
     return jsonify(serialize_request(row))
