@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ item.name }}</h1>
+<p>分类：{{ item.category_name }}</p>
+<p>期望成交方式：{{ item.trade_method }}</p>
+<p>状态：{{ item.status }}</p>
+<p>描述：{{ item.description if item.description else "（无描述）" }}</p>
+<ul>
+{% for image in item.images %}
+  <li><img src="{{ image }}" alt="item image"></li>
+{% else %}
+  <li>暂无图片</li>
+{% endfor %}
+</ul>
+<p>发布时间：{{ item.created_at }}</p>
+<a href="/">返回列表</a>
+{% endblock %}

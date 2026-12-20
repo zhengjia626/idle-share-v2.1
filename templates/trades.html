@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>交易/订单列表</h1>
+<table>
+  <tr><th>ID</th><th>请求 ID</th><th>状态</th><th>创建时间</th><th>完成时间</th></tr>
+{% for t in trades %}
+  <tr>
+    <td>{{ t.id }}</td>
+    <td>{{ t.request_id }}</td>
+    <td>{{ t.status }}</td>
+    <td>{{ t.created_at }}</td>
+    <td>{{ t.completed_at if t.completed_at else "—" }}</td>
+  </tr>
+{% else %}
+  <tr><td colspan="5">暂无交易</td></tr>
+{% endfor %}
+</table>
+{% endblock %}

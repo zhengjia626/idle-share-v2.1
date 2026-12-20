@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask, jsonify
 
 from .auth import auth_bp
@@ -6,11 +8,17 @@ from .db import init_db_for_app
 from .errors import APIError
 from .items import item_bp
 from .requests import requests_bp
+from .web import web_bp
 from .trade import trades_bp
 
 
 def create_app(config_overrides=None):
-    app = Flask(__name__)
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    app = Flask(
+        __name__,
+        template_folder=os.path.join(root, "templates"),
+        static_folder=os.path.join(root, "static"),
+    )
     testing = bool(config_overrides and config_overrides.get("TESTING"))
     app.config.from_object(TestingConfig if testing else DevelopmentConfig)
     if config_overrides:
@@ -18,6 +26,7 @@ def create_app(config_overrides=None):
     app.register_blueprint(auth_bp)
     app.register_blueprint(item_bp)
     app.register_blueprint(requests_bp)
+    app.register_blueprint(web_bp)
     app.register_blueprint(trades_bp)
 
     @app.errorhandler(APIError)

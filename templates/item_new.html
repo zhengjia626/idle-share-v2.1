@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>发布闲置物品</h1>
+<form method="post" action="/items/new">
+  <label>名称：<input type="text" name="name"></label><br>
+  <label>分类：
+  <select name="category">
+  {% for c in categories %}
+    <option value="{{ c }}">{{ c }}</option>
+  {% endfor %}
+  </select></label><br>
+  <label>期望成交方式：
+  <select name="trade_method">
+    <option value="自提">自提</option>
+    <option value="邮寄">邮寄</option>
+    <option value="线下交换">线下交换</option>
+  </select></label><br>
+  <label>描述：<textarea name="description"></textarea></label><br>
+  <button type="submit">发布</button>
+</form>
+{% endblock %}

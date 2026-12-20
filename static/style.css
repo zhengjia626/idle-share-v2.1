@@ -1,0 +1,21 @@
+body {
+  font-family: sans-serif;
+  margin: 0;
+  padding: 0 1em;
+}
+nav a {
+  margin-right: 1em;
+}
+main {
+  margin-top: 1em;
+}
+table {
+  border-collapse: collapse;
+}
+td, th {
+  border: 1px solid #ccc;
+  padding: 4px 8px;
+}
+img {
+  max-width: 300px;
+}

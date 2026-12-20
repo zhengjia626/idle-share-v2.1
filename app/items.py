@@ -35,12 +35,39 @@ def valid_image_url(url):
     return lowered.endswith(".jpg") or lowered.endswith(".png")
 
 
+def insert_new_item(data, seller_id):
+    conn = get_db()
+    category_row = conn.execute(
+        "SELECT id FROM Category WHERE name = ?", (data["category"],)
+    ).fetchone()
+    if category_row is None:
+        raise APIError(400, "Category not found")
+    cursor = conn.execute(
+        "INSERT INTO Item (seller_id, category_id, name, description,"
+        " trade_method, status)"
+        " VALUES (?, ?, ?, ?, ?, '正常')",
+        (seller_id, category_row["id"], data["name"],
+         data.get("description"), data["trade_method"]),
+    )
+    item_id = cursor.lastrowid
+    for image_url in data.get("images", []):
+        conn.execute(
+            "INSERT INTO ItemImage (item_id, url) VALUES (?, ?)",
+            (item_id, image_url),
+        )
+    conn.commit()
+    item = conn.execute(
+        "SELECT * FROM Item WHERE id = ?", (item_id,)
+    ).fetchone()
+    return item
+
+
 @item_bp.route("", methods=["POST"])
 @token_required
 def create_item():
     data = json_body()
-    name = require_str(data, "name")
-    category = require_str(data, "category")
+    require_str(data, "name")
+    require_str(data, "category")
     trade_method = require_str(data, "trade_method")
     if trade_method not in TRADE_METHODS:
         raise APIError(400, "Invalid trade_method")
@@ -57,29 +84,11 @@ def create_item():
             raise APIError(
                 422, "Invalid image url; only jpg or png is supported"
             )
-    conn = get_db()
-    category_row = conn.execute(
-        "SELECT id FROM Category WHERE name = ?", (category,)
-    ).fetchone()
-    if category_row is None:
-        raise APIError(400, "Category not found")
+    if images and isinstance(images[0], dict):
+        data["images"] = [img["url"] for img in images]
     seller_id = g.current_user["id"]
-    cursor = conn.execute(
-        "INSERT INTO Item (seller_id, category_id, name, description,"
-        " trade_method, status)"
-        " VALUES (?, ?, ?, ?, ?, '正常')",
-        (seller_id, category_row["id"], name, description, trade_method),
-    )
-    item_id = cursor.lastrowid
-    for image in images:
-        conn.execute(
-            "INSERT INTO ItemImage (item_id, url) VALUES (?, ?)",
-            (item_id, image["url"]),
-        )
-    conn.commit()
-    item = conn.execute(
-        "SELECT * FROM Item WHERE id = ?", (item_id,)
-    ).fetchone()
+    item = insert_new_item(data, seller_id)
+    conn = get_db()
     return jsonify(serialize_item(conn, item)), 201
 
 
