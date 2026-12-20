@@ -65,3 +65,32 @@ def test_password_stored_hashed(app, client):
         assert row is not None
         assert row["password"] != "secret123"
         assert row["password"].startswith("pbkdf2")
+
+
+def test_register_response_has_no_password(client):
+    resp = client.post("/api/auth/register", json={
+        "username": "alice",
+        "email": "alice@example.com",
+        "password": "secret123",
+    })
+    assert resp.status_code == 201
+    body = resp.get_json()
+    assert "password" not in body["user"]
+
+
+def test_login_response_has_no_password(client):
+    register_user(client, "alice", "secret123")
+    resp = client.post("/api/auth/login", json={
+        "username": "alice", "password": "secret123",
+    })
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert "password" not in body["user"]
+
+
+def test_create_app_twice_with_same_file_db(tmp_path):
+    from app import create_app
+
+    db_path = tmp_path / "test.db"
+    create_app({"DATABASE": str(db_path), "TESTING": True})
+    create_app({"DATABASE": str(db_path), "TESTING": True})

@@ -103,6 +103,7 @@ def register():
     password = require_str(data, "password")
     user = register_user(username, email, password)
     token = issue_token(user["id"])
+    user.pop("password", None)
     return jsonify({"token": token, "user": user}), 201
 
 
@@ -112,4 +113,5 @@ def login():
     username = require_str(data, "username")
     password = require_str(data, "password")
     token, user = login_user(username, password)
+    user.pop("password", None)
     return jsonify({"token": token, "user": user})
