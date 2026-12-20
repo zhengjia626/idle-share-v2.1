@@ -142,3 +142,41 @@ def test_delete_item(app, client):
         "/api/items/%d" % item_id, headers=auth_header(token)
     )
     assert get_resp.status_code == 404
+
+
+def test_new_item_first_in_list(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(client, token)
+    assert resp.status_code == 201
+    list_resp = client.get("/api/items", headers=auth_header(token))
+    body = list_resp.get_json()
+    assert body["data"][0]["id"] == resp.get_json()["id"]
+
+
+def test_deleted_item_not_in_list(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(client, token)
+    item_id = resp.get_json()["id"]
+    client.delete(
+        "/api/items/%d" % item_id, headers=auth_header(token)
+    )
+    list_resp = client.get("/api/items", headers=auth_header(token))
+    assert list_resp.get_json()["total"] == 0
+
+
+def test_get_item_returns_detail_fields(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(client, token)
+    item_id = resp.get_json()["id"]
+    get_resp = client.get(
+        "/api/items/%d" % item_id, headers=auth_header(token)
+    )
+    assert get_resp.status_code == 200
+    body = get_resp.get_json()
+    for field in ("name", "description", "trade_method", "status",
+                  "created_at"):
+        assert field in body
+    assert body["images"] == ["http://example.com/desk.jpg"]
