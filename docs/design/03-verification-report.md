@@ -11,7 +11,7 @@
 | 提交合法物品后，该物品出现在列表第 1 页第 1 条 | ✅ | `test_new_item_first_in_list`（列表按创建时间降序，`created_at DESC, id DESC`） |
 | 单张图片≤5MB，且仅支持 jpg/png | ⚠️ 部分 | 仅支持 jpg/png 已实现（`test_create_item_invalid_image` 拒绝 .gif）；≤5MB 无法验证——图片以 URL 存储（`images: [{url}]`），无文件上传端点，5MB 约束在 MVP 中不适用 |
 | 列表分页每页 20 条 | ⚠️ 部分 | 实现默认 `per_page=20`、最大 100（`test_list_requests_invalid_pagination` 等覆盖分页参数校验）；items 模块未显式断言默认 20 |
-| 详情页显示名称、分类、描述、图片、期望成交方式、发布时间 | ⚠️ 部分 | `test_get_item_returns_detail_fields` 断言 name/description/trade_method/status/created_at/images；"分类"目前返回 `category_id`，无分类名称（已知差距） |
+| 详情页显示名称、分类、描述、图片、期望成交方式、状态、发布时间 | ✅ | `test_get_item_returns_detail_fields` 断言 name/description/trade_method/status/created_at/images，`category` 为分类名称（books） |
 | 下架后，该物品不再出现在列表 | ✅ | `test_archive_item`（列表 total 变为 0） |
 | 删除后，该物品在列表中不再出现 | ✅ | `test_deleted_item_not_in_list` |
 
@@ -38,6 +38,5 @@
 ## 已知差距与待定事项
 
 1. **图片≤5MB**：MVP 图片为 URL，无上传端点，无法校验大小。
-2. **物品详情缺分类名称**：`GET /api/items/<id>` 返回 `category_id`，无 `category` 名称字段。
 3. **Trade 状态机迁移数**：见上表 ⚠️ 项。
 4. **性能指标（P95≤2s）**：需压测环境验证，不属于单元测试范围。

@@ -99,7 +99,7 @@
 - User 1:N ExchangeRequest（通过 from_user_id）。
 - Item 1:1 ExchangeRequest（通过 target_item_id，MVP 约束）。
 - ExchangeRequest 1:0..1 Trade（通过 request_id）。
-- 状态机约束（见 `02-api-contract.md`）：ExchangeRequest 状态机为 待处理 → 已接受/已拒绝/已取消；Trade 状态机为 待处理 → 已接受 → 已完成，或 已接受 → 已取消。
+- 状态机约束（见 `02-api-contract.md`）：ExchangeRequest 状态机为 待处理 → 已接受/已拒绝/已取消；Trade 状态机为 待处理 → 已接受/已取消，或 已接受 → 已完成/已取消。
 
 ## 4. 索引建议
 
