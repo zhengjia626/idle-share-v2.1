@@ -54,6 +54,42 @@ def fetch_trade_for_user(conn, trade_id):
     return row
 
 
+def complete_trade_for_user(trade_id):
+    conn = get_db()
+    row = fetch_trade(conn, trade_id)
+    if row is None:
+        raise APIError(404, "Trade not found")
+    if row["status"] != "已接受":
+        raise APIError(409, "Trade is not accepted")
+    req = conn.execute(
+        "SELECT status FROM ExchangeRequest WHERE id = ?",
+        (row["request_id"],),
+    ).fetchone()
+    if req is None or req["status"] != "已接受":
+        raise APIError(409, "Request is not accepted")
+    conn.execute(
+        "UPDATE Trade SET status = '已完成',"
+        " completed_at = CURRENT_TIMESTAMP WHERE id = ?", (trade_id,)
+    )
+    conn.commit()
+    return fetch_trade(conn, trade_id)
+
+
+def cancel_trade_for_user(trade_id):
+    conn = get_db()
+    row = fetch_trade(conn, trade_id)
+    if row is None:
+        raise APIError(404, "Trade not found")
+    if row["status"] != "已接受":
+        raise APIError(409, "Invalid state transition")
+    conn.execute(
+        "UPDATE Trade SET status = '已取消' WHERE id = ?",
+        (trade_id,),
+    )
+    conn.commit()
+    return fetch_trade(conn, trade_id)
+
+
 @trades_bp.route("", methods=["GET"])
 @token_required
 def list_trades():
@@ -126,21 +162,7 @@ def update_trade(trade_id):
 def complete_trade(trade_id):
     conn = get_db()
     row = fetch_trade_for_user(conn, trade_id)
-    if row["status"] != "已接受":
-        raise APIError(409, "Trade is not accepted")
-    req = conn.execute(
-        "SELECT status FROM ExchangeRequest WHERE id = ?",
-        (row["request_id"],),
-    ).fetchone()
-    if req is None or req["status"] != "已接受":
-        raise APIError(409, "Request is not accepted")
-    conn.execute(
-        "UPDATE Trade SET status = '已完成',"
-        " completed_at = CURRENT_TIMESTAMP WHERE id = ?",
-        (trade_id,),
-    )
-    conn.commit()
-    row = fetch_trade(conn, trade_id)
+    row = complete_trade_for_user(trade_id)
     return jsonify(serialize_trade(row))
 
 
@@ -149,14 +171,7 @@ def complete_trade(trade_id):
 def cancel_trade(trade_id):
     conn = get_db()
     row = fetch_trade_for_user(conn, trade_id)
-    if row["status"] != "已接受":
-        raise APIError(409, "Invalid state transition")
-    conn.execute(
-        "UPDATE Trade SET status = '已取消' WHERE id = ?",
-        (trade_id,),
-    )
-    conn.commit()
-    row = fetch_trade(conn, trade_id)
+    row = cancel_trade_for_user(trade_id)
     return jsonify(serialize_trade(row))
 
 

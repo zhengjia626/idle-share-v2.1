@@ -1,11 +1,28 @@
 from flask import Blueprint, abort, g, redirect, render_template, request
 
-from .auth import hash_password, login_user, register_user
+from .auth import (
+    get_current_user,
+    hash_password,
+    login_user,
+    register_user,
+)
 from .db import get_db
 from .errors import APIError
 from .items import TRADE_METHODS, insert_new_item, serialize_item
-from .requests import serialize_request
-from .trade import serialize_trade
+from .requests import (
+    serialize_request,
+    create_request_for_user,
+    set_request_status,
+    fetch_request,
+    REQUEST_TYPES,
+)
+from .trade import (
+    serialize_trade,
+    complete_trade_for_user,
+    cancel_trade_for_user,
+    fetch_trade,
+    STATUS_ACTIONS,
+)
 
 web_bp = Blueprint("web", __name__)
 
@@ -28,9 +45,93 @@ def get_guest_user_id():
 
 
 def current_user_id():
+    if "current_user" not in g:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            g.current_user = get_current_user()
     if "current_user" in g:
         return g.current_user["id"]
     return get_guest_user_id()
+
+
+def request_participants(request_id):
+    conn = get_db()
+    row = fetch_request(conn, request_id)
+    if row is None:
+        raise APIError(404, "Request not found")
+    item = conn.execute(
+        "SELECT seller_id FROM Item WHERE id = ?",
+        (row["target_item_id"],),
+    ).fetchone()
+    seller_id = item["seller_id"] if item is not None else None
+    return (row["from_user_id"], seller_id)
+
+
+def trade_participants(trade_id):
+    conn = get_db()
+    row = fetch_trade(conn, trade_id)
+    if row is None:
+        raise APIError(404, "Trade not found")
+    req = conn.execute(
+        "SELECT from_user_id FROM ExchangeRequest WHERE id = ?",
+        (row["request_id"],),
+    ).fetchone()
+    if req is None:
+        raise APIError(404, "Trade not found")
+    item = conn.execute(
+        "SELECT seller_id FROM Item WHERE id = ("
+        " SELECT target_item_id FROM ExchangeRequest"
+        " WHERE id = ?)", (row["request_id"],),
+    ).fetchone()
+    seller_id = item["seller_id"] if item is not None else None
+    return (req["from_user_id"], seller_id)
+
+
+def check_request_access(request_id):
+    uid = current_user_id()
+    participants = request_participants(request_id)
+    if uid not in participants:
+        raise APIError(403, "Not a participant of this request")
+
+
+def check_trade_access(trade_id):
+    uid = current_user_id()
+    participants = trade_participants(trade_id)
+    if uid not in participants:
+        raise APIError(403, "Not a participant of this trade")
+
+
+def _request_entries():
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT * FROM ExchangeRequest"
+        " ORDER BY created_at DESC, id DESC"
+    ).fetchall()
+    data = []
+    for row in rows:
+        item = conn.execute(
+            "SELECT name FROM Item WHERE id = ?",
+            (row["target_item_id"],),
+        ).fetchone()
+        entry = serialize_request(row)
+        entry["target_item_name"] = (
+            item["name"] if item is not None else ""
+        )
+        data.append(entry)
+    return data
+
+
+def _trade_entries():
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT * FROM Trade ORDER BY created_at DESC, id DESC"
+    ).fetchall()
+    data = []
+    for row in rows:
+        entry = serialize_trade(row)
+        entry["transitions"] = list(STATUS_ACTIONS.get(row["status"], ()))
+        data.append(entry)
+    return data
 
 
 @web_bp.route("/", methods=["GET"])
@@ -131,20 +232,92 @@ def register_submit():
 
 @web_bp.route("/requests", methods=["GET"])
 def requests_page():
-    conn = get_db()
-    rows = conn.execute(
-        "SELECT * FROM ExchangeRequest"
-        " ORDER BY created_at DESC, id DESC"
-    ).fetchall()
-    data = [serialize_request(row) for row in rows]
-    return render_template("requests.html", requests=data)
+    return render_template("requests.html", requests=_request_entries())
 
 
 @web_bp.route("/trades", methods=["GET"])
 def trades_page():
-    conn = get_db()
-    rows = conn.execute(
-        "SELECT * FROM Trade ORDER BY created_at DESC, id DESC"
-    ).fetchall()
-    data = [serialize_trade(row) for row in rows]
-    return render_template("trades.html", trades=data)
+    return render_template("trades.html", trades=_trade_entries())
+
+
+@web_bp.route("/items/<int:item_id>/request", methods=["POST"])
+def create_request_page(item_id):
+    request_type = request.form.get("request_type", "")
+    trade_method = request.form.get("trade_method", "")
+    if request_type not in REQUEST_TYPES:
+        raise APIError(400, "Invalid request_type")
+    if trade_method not in TRADE_METHODS:
+        raise APIError(400, "Invalid trade_method")
+    try:
+        create_request_for_user(
+            current_user_id(), item_id, request_type, trade_method
+        )
+    except APIError as e:
+        conn = get_db()
+        item = conn.execute(
+            "SELECT * FROM Item WHERE id = ?", (item_id,)
+        ).fetchone()
+        if item is None:
+            abort(404)
+        data = serialize_item(conn, item)
+        return render_template(
+            "item_detail.html", item=data, error=e.message
+        )
+    return redirect("/requests")
+
+
+@web_bp.route("/requests/<int:request_id>/respond", methods=["POST"])
+def respond_request_page(request_id):
+    respond = request.form.get("respond", "")
+    if respond not in ("accept", "reject"):
+        return render_template(
+            "requests.html", requests=_request_entries(),
+            error="Invalid respond value",
+        )
+    try:
+        check_request_access(request_id)
+        set_request_status(
+            request_id,
+            "已接受" if respond == "accept" else "已拒绝",
+        )
+    except APIError as e:
+        return render_template(
+            "requests.html", requests=_request_entries(), error=e.message
+        )
+    return redirect("/requests")
+
+
+@web_bp.route("/requests/<int:request_id>/cancel", methods=["POST"])
+def cancel_request_page(request_id):
+    try:
+        check_request_access(request_id)
+        set_request_status(request_id, "已取消")
+    except APIError as e:
+        return render_template(
+            "requests.html", requests=_request_entries(), error=e.message
+        )
+    return redirect("/requests")
+
+
+@web_bp.route("/trades/<int:trade_id>/complete", methods=["POST"])
+def complete_trade_page(trade_id):
+    try:
+        check_trade_access(trade_id)
+        complete_trade_for_user(trade_id)
+    except APIError as e:
+        return render_template(
+            "trades.html", trades=_trade_entries(), error=e.message
+        )
+    return redirect("/trades")
+
+
+@web_bp.route("/trades/<int:trade_id>/cancel", methods=["POST"])
+def cancel_trade_page(trade_id):
+    try:
+        check_trade_access(trade_id)
+        cancel_trade_for_user(trade_id)
+    except APIError as e:
+        return render_template(
+            "trades.html", trades=_trade_entries(), error=e.message
+        )
+    return redirect("/trades")

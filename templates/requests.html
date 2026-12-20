@@ -1,18 +1,34 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>请求列表</h1>
+{% if error %}
+<p class="error">{{ error }}</p>
+{% endif %}
 <table>
-  <tr><th>ID</th><th>目标物品</th><th>类型</th><th>状态</th><th>创建时间</th></tr>
+  <tr><th>ID</th><th>目标物品</th><th>类型</th><th>状态</th><th>时间</th><th>操作</th></tr>
 {% for r in requests %}
   <tr>
     <td>{{ r.id }}</td>
-    <td>{{ r.target_item_id }}</td>
+    <td>{{ r.target_item_name }}</td>
     <td>{{ r.request_type }}</td>
     <td>{{ r.status }}</td>
     <td>{{ r.created_at }}</td>
+    <td>
+    {% if r.status == "待处理" %}
+      <form method="post" action="/requests/{{ r.id }}/respond">
+        <input type="hidden" name="respond" value="accept">
+        <button>接受</button>
+        <input type="hidden" name="respond" value="reject">
+        <button>拒绝</button>
+      </form>
+      <form method="post" action="/requests/{{ r.id }}/cancel">
+        <button>取消</button>
+      </form>
+    {% endif %}
+    </td>
   </tr>
 {% else %}
-  <tr><td colspan="5">暂无请求</td></tr>
+  <tr><td colspan="6">暂无请求</td></tr>
 {% endfor %}
 </table>
 {% endblock %}

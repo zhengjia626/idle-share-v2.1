@@ -52,6 +52,54 @@ def get_pending_request(conn, request_id):
     return row
 
 
+def create_request_for_user(
+    user_id, target_item_id, request_type, trade_method
+):
+    conn = get_db()
+    item = conn.execute(
+        "SELECT * FROM Item WHERE id = ?", (target_item_id,)
+    ).fetchone()
+    if item is None or item["status"] != "正常":
+        raise APIError(404, "Item not found")
+    duplicate = conn.execute(
+        "SELECT 1 FROM ExchangeRequest"
+        " WHERE from_user_id = ? AND target_item_id = ?"
+        " AND status = '待处理'",
+        (user_id, target_item_id),
+    ).fetchone()
+    if duplicate is not None:
+        raise APIError(409, "A pending request already exists")
+    cursor = conn.execute(
+        "INSERT INTO ExchangeRequest (from_user_id, target_item_id,"
+        " request_type, trade_method, status)"
+        " VALUES (?, ?, ?, ?, '待处理')",
+        (user_id, target_item_id, request_type, trade_method),
+    )
+    conn.commit()
+    return fetch_request(conn, cursor.lastrowid)
+
+
+def set_request_status(request_id, new_status):
+    conn = get_db()
+    get_pending_request(conn, request_id)
+    conn.execute(
+        "UPDATE ExchangeRequest SET status = ? WHERE id = ?",
+        (new_status, request_id),
+    )
+    if new_status == "已接受":
+        exists = conn.execute(
+            "SELECT 1 FROM Trade WHERE request_id = ?",
+            (request_id,),
+        ).fetchone()
+        if exists is None:
+            conn.execute(
+                "INSERT INTO Trade (request_id, status)"
+                " VALUES (?, '待处理')", (request_id,)
+            )
+    conn.commit()
+    return fetch_request(conn, request_id)
+
+
 @requests_bp.route("", methods=["POST"])
 @token_required
 def create_request():
@@ -63,34 +111,9 @@ def create_request():
     trade_method = require_str(data, "trade_method")
     if trade_method not in TRADE_METHODS:
         raise APIError(400, "Invalid trade_method")
-    conn = get_db()
-    item = conn.execute(
-        "SELECT * FROM Item WHERE id = ?", (target_item_id,)
-    ).fetchone()
-    if item is None or item["status"] != "正常":
-        raise APIError(404, "Item not found")
-    duplicate = conn.execute(
-        "SELECT 1 FROM ExchangeRequest"
-        " WHERE from_user_id = ? AND target_item_id = ?"
-        " AND status = '待处理'",
-        (g.current_user["id"], target_item_id),
-    ).fetchone()
-    if duplicate is not None:
-        raise APIError(409, "A pending request already exists")
-    values = [
-        g.current_user["id"],
-        target_item_id,
-        request_type,
-        trade_method,
-    ]
-    cursor = conn.execute(
-        "INSERT INTO ExchangeRequest (from_user_id, target_item_id,"
-        " request_type, trade_method, status)"
-        " VALUES (?, ?, ?, ?, '待处理')",
-        tuple(values),
+    row = create_request_for_user(
+        g.current_user["id"], target_item_id, request_type, trade_method
     )
-    conn.commit()
-    row = fetch_request(conn, cursor.lastrowid)
     return jsonify(serialize_request(row)), 201
 
 
@@ -119,38 +142,15 @@ def respond_request(request_id):
     respond = require_str(data, "respond")
     if respond not in ("accept", "reject"):
         raise APIError(400, "Invalid respond value")
-    conn = get_db()
-    row = get_pending_request(conn, request_id)
     new_status = "已接受" if respond == "accept" else "已拒绝"
-    conn.execute(
-        "UPDATE ExchangeRequest SET status = ? WHERE id = ?",
-        (new_status, request_id),
-    )
-    if new_status == "已接受":
-        exists = conn.execute(
-            "SELECT 1 FROM Trade WHERE request_id = ?", (request_id,)
-        ).fetchone()
-        if exists is None:
-            conn.execute(
-                "INSERT INTO Trade (request_id, status)"
-                " VALUES (?, '待处理')", (request_id,)
-            )
-    conn.commit()
-    row = fetch_request(conn, request_id)
+    row = set_request_status(request_id, new_status)
     return jsonify(serialize_request(row))
 
 
 @requests_bp.route("/<int:request_id>/cancel", methods=["POST"])
 @token_required
 def cancel_request(request_id):
-    conn = get_db()
-    row = get_pending_request(conn, request_id)
-    conn.execute(
-        "UPDATE ExchangeRequest SET status = '已取消' WHERE id = ?",
-        (request_id,),
-    )
-    conn.commit()
-    row = fetch_request(conn, request_id)
+    row = set_request_status(request_id, "已取消")
     return jsonify(serialize_request(row))
 
 

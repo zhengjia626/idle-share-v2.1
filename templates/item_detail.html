@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>{{ item.name }}</h1>
+{% if error %}
+<p class="error">{{ error }}</p>
+{% endif %}
 <p>分类：{{ item.category_name }}</p>
 <p>期望成交方式：{{ item.trade_method }}</p>
 <p>状态：{{ item.status }}</p>
@@ -13,5 +16,19 @@
 {% endfor %}
 </ul>
 <p>发布时间：{{ item.created_at }}</p>
+<form method="post" action="/items/{{ item.id }}/request">
+  <label>请求类型：
+  <select name="request_type">
+    <option value="交换">交换</option>
+    <option value="成交">成交</option>
+  </select></label><br>
+  <label>交付方式：
+  <select name="trade_method">
+    {% for m in ["自提", "邮寄", "线下交换"] %}
+    <option value="{{ m }}">{{ m }}</option>
+    {% endfor %}
+  </select></label><br>
+  <button type="submit">发起请求</button>
+</form>
 <a href="/">返回列表</a>
 {% endblock %}
