@@ -179,4 +179,5 @@ def test_get_item_returns_detail_fields(app, client):
     for field in ("name", "description", "trade_method", "status",
                   "created_at"):
         assert field in body
+    assert body["category"] == "books"
     assert body["images"] == ["http://example.com/desk.jpg"]

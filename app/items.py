@@ -12,6 +12,12 @@ TRADE_METHODS = ("自提", "邮寄", "线下交换")
 
 def serialize_item(conn, item):
     data = row_to_dict(item)
+    category_row = conn.execute(
+        "SELECT name FROM Category WHERE id = ?",
+        (item["category_id"],),
+    ).fetchone()
+    if category_row is not None:
+        data["category"] = category_row["name"]
     data["images"] = [
         row["url"]
         for row in conn.execute(
