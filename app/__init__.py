@@ -5,6 +5,7 @@ from .config import DevelopmentConfig, TestingConfig
 from .db import init_db_for_app
 from .errors import APIError
 from .items import item_bp
+from .requests import requests_bp
 
 
 def create_app(config_overrides=None):
@@ -15,6 +16,7 @@ def create_app(config_overrides=None):
         app.config.update(config_overrides)
     app.register_blueprint(auth_bp)
     app.register_blueprint(item_bp)
+    app.register_blueprint(requests_bp)
 
     @app.errorhandler(APIError)
     def handle_api_error(error):
