@@ -8,7 +8,12 @@ from .auth import (
 )
 from .db import get_db
 from .errors import APIError
-from .items import TRADE_METHODS, insert_new_item, serialize_item
+from .items import (
+    TRADE_METHODS,
+    insert_new_item,
+    query_items,
+    serialize_item,
+)
 from .requests import (
     serialize_request,
     create_request_for_user,
@@ -153,20 +158,38 @@ def _trade_entries():
 @web_bp.route("/", methods=["GET"])
 def index():
     conn = get_db()
-    rows = conn.execute(
-        "SELECT * FROM Item WHERE status = '正常'"
-        " ORDER BY created_at DESC, id DESC"
-    ).fetchall()
+    q = request.args.get("q")
+    if q is not None:
+        q = q.strip()
+        if q == "":
+            q = None
+    category = request.args.get("category")
+    if category is not None:
+        category = category.strip()
+        if category == "":
+            category = None
+    data, total = query_items(
+        conn, category=category, keyword=q, page=1, per_page=None
+    )
     items = []
-    for row in rows:
-        data = serialize_item(conn, row)
+    for item in data:
         cat = conn.execute(
             "SELECT name FROM Category WHERE id = ?",
-            (row["category_id"],),
+            (item["category_id"],),
         ).fetchone()
-        data["category_name"] = cat["name"] if cat is not None else ""
-        items.append(data)
-    return render_template("index.html", items=items)
+        item["category_name"] = cat["name"] if cat is not None else ""
+        items.append(item)
+    cat_rows = conn.execute(
+        "SELECT name FROM Category ORDER BY name"
+    ).fetchall()
+    categories = [row["name"] for row in cat_rows]
+    return render_template(
+        "index.html",
+        items=items,
+        categories=categories,
+        q=q or "",
+        category=category or "",
+    )
 
 
 @web_bp.route("/items/<int:item_id>", methods=["GET"])

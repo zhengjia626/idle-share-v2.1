@@ -92,15 +92,8 @@ def create_item():
     return jsonify(serialize_item(conn, item)), 201
 
 
-@item_bp.route("", methods=["GET"])
-@token_required
-def list_items():
-    args = request.args
-    page = parse_int_arg(args, "page", 1, minimum=1)
-    per_page = parse_int_arg(args, "per_page", 20, maximum=100)
-    category = args.get("category")
-    keyword = args.get("q")
-    conn = get_db()
+def query_items(conn, category=None, keyword=None,
+                page=1, per_page=20):
     clauses = ["status = '正常'"]
     params = []
     if category is not None:
@@ -116,12 +109,36 @@ def list_items():
     total = conn.execute(
         "SELECT COUNT(*) FROM Item WHERE " + where, params
     ).fetchone()[0]
-    rows = conn.execute(
-        "SELECT * FROM Item WHERE " + where
-        + " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
-        params + [per_page, (page - 1) * per_page],
-    ).fetchall()
+    if per_page is None:
+        rows = conn.execute(
+            "SELECT * FROM Item WHERE " + where
+            + " ORDER BY created_at DESC, id DESC",
+            params,
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM Item WHERE " + where
+            + " ORDER BY created_at DESC, id DESC"
+            + " LIMIT ? OFFSET ?",
+            params + [per_page, (page - 1) * per_page],
+        ).fetchall()
     data = [serialize_item(conn, row) for row in rows]
+    return data, total
+
+
+@item_bp.route("", methods=["GET"])
+@token_required
+def list_items():
+    args = request.args
+    page = parse_int_arg(args, "page", 1, minimum=1)
+    per_page = parse_int_arg(args, "per_page", 20, maximum=100)
+    category = args.get("category")
+    keyword = args.get("q")
+    conn = get_db()
+    data, total = query_items(
+        conn, category=category, keyword=keyword,
+        page=page, per_page=per_page,
+    )
     return jsonify({
         "data": data,
         "page": page,

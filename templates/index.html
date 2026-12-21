@@ -1,6 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>闲置物品列表</h1>
+<form method="get" action="/">
+  <input type="text" name="q" value="{{ q }}" placeholder="搜索名称或描述">
+  <select name="category">
+    <option value="">全部分类</option>
+    {% for c in categories %}
+      <option value="{{ c }}"{% if c == category %} selected{% endif %}>{{ c }}</option>
+    {% endfor %}
+  </select>
+  <button>搜索</button>
+  {% if q or category %}
+    <a href="/">清除筛选</a>
+  {% endif %}
+</form>
 <ul>
 {% for item in items %}
   <li>
@@ -8,7 +21,7 @@
     — {{ item.category_name }} — {{ item.created_at }}
   </li>
 {% else %}
-  <li>暂无物品</li>
+  <li>{% if q or category %}暂无匹配物品{% else %}暂无物品{% endif %}</li>
 {% endfor %}
 </ul>
 {% endblock %}
