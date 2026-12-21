@@ -207,6 +207,14 @@
 - **成功响应**：`200 OK`，JSON：`{ "user_id", "avg_rating", "review_count" }`（avg_rating 保留一位小数，无评价时为 null）。
 - **错误码**：400（user_id 非法）。
 
+### E26: POST /api/items/{id}/images（FR-01 图片上传）
+
+- **方法**：POST
+- **路径**：`/api/items/{id}/images`
+- **请求参数**：multipart/form-data，`image`（文件，必填）
+- **成功响应**：`201 Created`，JSON：更新后的物品对象（含新图片）。
+- **错误码**：400（未提供文件）、401（未登录）、404（物品不存在或已下架/已删除）、422（文件扩展名非 jpg/png 或超过 5MB）
+
 ## 5. 错误码汇总
 
 - `400` 参数无效（缺失必填字段、类型错误、分页参数非法）。
