@@ -138,7 +138,76 @@
 - **成功响应**：`200 OK`，JSON：`{ "transitions": ["accept", "cancel"] }`（列出该交易状态允许的动作）。
 - **错误码**：400（id 非法）、401（未登录）、404（交易不存在）。
 
-## 4. 错误码汇总
+## 4. 消息通知 / 个人中心与评价模块端点
+
+### E17: GET /api/notifications（FR-01 查询收件箱）
+
+- **方法**：GET
+- **路径**：`/api/notifications`
+- **成功响应**：`200 OK`，JSON：`{ "data": [通知对象], "total": 0 }`。
+- **通知对象**：`{ "id", "recipient_id", "actor_id", "event_type", "content", "related_type", "related_id", "is_read", "created_at" }`。
+- **错误码**：401（未登录）。
+
+### E18: PATCH /api/notifications/{nid}/read（FR-02 标记已读）
+
+- **方法**：PATCH
+- **路径**：`/api/notifications/{nid}/read`
+- **成功响应**：`200 OK`，JSON：更新后的通知对象。
+- **错误码**：400（id 非法）、401（未登录）、403（非接收方）、404（通知不存在）。
+
+### E19: POST /api/notifications/{nid}/reply（FR-03 回复通知）
+
+- **方法**：POST
+- **路径**：`/api/notifications/{nid}/reply`
+- **请求参数/请求体**：JSON body，`content`（字符串，必填，非空）。
+- **成功响应**：`201 Created`，JSON：新通知对象（`event_type` 为 `reply`，接收方为原通知的 actor）。
+- **错误码**：400（content 非法）、401（未登录）、404（通知不存在）。
+
+### E20: GET /api/me（FR-01 获取当前资料）
+
+- **方法**：GET
+- **路径**：`/api/me`
+- **成功响应**：`200 OK`，JSON：当前用户对象（id、username、email、display_name、bio、created_at；不含 password）。
+- **错误码**：401（未登录）。
+
+### E21: PATCH /api/me（FR-02 更新资料）
+
+- **方法**：PATCH
+- **路径**：`/api/me`
+- **请求参数/请求体**：JSON body，可更新 `display_name`（字符串或 null，最长 64 字符）与 `bio`（字符串或 null，最长 255 字符）。
+- **成功响应**：`200 OK`，JSON：更新后的用户对象。
+- **错误码**：422（类型或长度错误）、401（未登录）。
+
+### E22: GET /api/me/summary（FR-03 聚合视图）
+
+- **方法**：GET
+- **路径**：`/api/me/summary`
+- **成功响应**：`200 OK`，JSON：`{ "items": [...], "requests": [...], "trades": [...] }`（items 为我发布的物品，requests 为我发起的请求，trades 为我参与的交易，均按各自列表规则排序）。
+
+### E23: POST /api/trades/{id}/reviews（FR-01 对已完成交易评价）
+
+- **方法**：POST
+- **路径**：`/api/trades/{id}/reviews`
+- **请求参数/请求体**：JSON body，`rating`（整数，必填，1–5）、`comment`（字符串或 null，可选）。
+- **成功响应**：`201 Created`，JSON：评价对象（id、trade_id、reviewer_id、reviewee_id、rating、comment、created_at、reviewee_name）。
+- **错误码**：400（评价自己）、401（未登录）、403（非交易参与者）、404（交易不存在）、409（交易未完成或重复评价）。
+
+### E24: GET /api/users/{user_id}/reviews（FR-02 查看某用户的评价）
+
+- **方法**：GET
+- **路径**：`/api/users/{user_id}/reviews`
+- **成功响应**：`200 OK`，JSON：`{ "data": [评价摘要], "total": 0 }`。
+- **评价摘要**：`{ "id", "trade_id", "rating", "comment", "created_at", "reviewer_name" }`。
+- **错误码**：400（user_id 非法）。
+
+### E25: GET /api/users/{user_id}/trust（FR-03 查看信任度）
+
+- **方法**：GET
+- **路径**：`/api/users/{user_id}/trust`
+- **成功响应**：`200 OK`，JSON：`{ "user_id", "avg_rating", "review_count" }`（avg_rating 保留一位小数，无评价时为 null）。
+- **错误码**：400（user_id 非法）。
+
+## 5. 错误码汇总
 
 - `400` 参数无效（缺失必填字段、类型错误、分页参数非法）。
 - `401` 未登录或未授权。

@@ -2,7 +2,7 @@
 
 本报告核对三个 SRS（物品发布与浏览 / 交换与成交请求 / 交易状态与订单）中的可量化验收标准，对照测试套件验证。
 
-测试套件：`.venv/bin/python -m pytest -q` → 68 passed；`.venv/bin/python -m flake8 app tests` → 无错误。
+测试套件：`.venv/bin/python -m pytest -q` → 122 passed；`.venv/bin/python -m flake8 app tests` → 无错误。
 
 ## 01 物品发布与浏览（docs/requirements/01-publish-browse.md）
 
@@ -34,6 +34,10 @@
 | 取消后，交易状态为已取消 | ✅ | `test_update_trade_cancel_from_pending`、`test_cancel_trade_from_accepted` |
 | 查询支持按状态筛选，列表分页每页 20 条 | ✅ | `test_list_trades_status_filter`（状态筛选 + 分页参数校验） |
 | 非法状态迁移被拒绝，且交易数据保持不变 | ✅ | `test_update_trade_not_pending`、`test_complete_twice`、`test_cancel_trade_twice`（均 409） |
+
+## 4-6 增量模块（消息通知 / 个人中心与评价）
+
+模块 4（站内消息通知）、5（个人中心与账户）、6（评价与信任）的需求文档分别落在 `docs/requirements/04-notifications.md`、`05-me.md`、`06-reviews.md`，端点契约见 `docs/design/02-api-contract.md` 第 4 节（E17–E25）。测试覆盖：通知列表/已读/回复（`tests/test_notifications.py`）、个人资料更新与聚合视图（`tests/test_me.py`）、评价创建/列表/信任度（`tests/test_reviews.py`）、请求与交易页面状态筛选（`tests/test_list_page_access.py`）。
 
 ## 已知差距与待定事项
 
