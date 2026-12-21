@@ -10,9 +10,12 @@ from .db import get_db
 from .errors import APIError
 from .items import (
     TRADE_METHODS,
+    archive_item_by_id,
+    delete_item_by_id,
     insert_new_item,
     query_items,
     serialize_item,
+    update_item_fields,
 )
 from .requests import (
     serialize_request,
@@ -261,6 +264,113 @@ def create_item_page():
         raise APIError(400, "Invalid trade_method")
     item = insert_new_item(data, current_user_id())
     return redirect("/items/%d" % item["id"])
+
+
+def _my_items_for(user_id):
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT * FROM Item WHERE seller_id = ?"
+        " ORDER BY created_at DESC, id DESC",
+        (user_id,),
+    ).fetchall()
+    return [serialize_item(conn, row) for row in rows]
+
+
+def _owned_item_row(item_id, user_id):
+    conn = get_db()
+    row = conn.execute(
+        "SELECT * FROM Item WHERE id = ?", (item_id,)
+    ).fetchone()
+    if row is None:
+        raise APIError(404, "Item not found")
+    if row["seller_id"] != user_id:
+        raise APIError(403, "Not the item owner")
+    return row
+
+
+def _render_my_items_error(user_id, message):
+    return render_template(
+        "my_items.html",
+        items=_my_items_for(user_id),
+        error=message,
+    )
+
+
+@web_bp.route("/items/mine", methods=["GET"])
+def my_items_page():
+    user_id = current_user_id()
+    return render_template(
+        "my_items.html", items=_my_items_for(user_id)
+    )
+
+
+@web_bp.route("/items/<int:item_id>/edit", methods=["GET"])
+def edit_item_page(item_id):
+    user_id = current_user_id()
+    try:
+        row = _owned_item_row(item_id, user_id)
+        if row["status"] != "正常":
+            raise APIError(409, "Only active items can be edited")
+        data = serialize_item(get_db(), row)
+    except APIError as e:
+        return _render_my_items_error(user_id, e.message)
+    categories = [
+        r["name"]
+        for r in get_db().execute(
+            "SELECT name FROM Category ORDER BY id"
+        ).fetchall()
+    ]
+    return render_template("item_edit.html", item=data, categories=categories)
+
+
+@web_bp.route("/items/<int:item_id>/edit", methods=["POST"])
+def update_item_page(item_id):
+    user_id = current_user_id()
+    try:
+        row = _owned_item_row(item_id, user_id)
+        if row["status"] != "正常":
+            raise APIError(409, "Only active items can be edited")
+        data = {
+            "name": request.form.get("name", ""),
+            "category": request.form.get("category", ""),
+            "trade_method": request.form.get("trade_method", ""),
+        }
+        description = request.form.get("description")
+        if description:
+            data["description"] = description
+        if not data["name"]:
+            raise APIError(400, "Missing required field 'name'")
+        if data["trade_method"] not in TRADE_METHODS:
+            raise APIError(400, "Invalid trade_method")
+        conn = get_db()
+        update_item_fields(conn, item_id, data)
+    except APIError as e:
+        return _render_my_items_error(user_id, e.message)
+    return redirect("/items/%d" % item_id)
+
+
+@web_bp.route("/items/<int:item_id>/archive", methods=["POST"])
+def archive_item_page(item_id):
+    user_id = current_user_id()
+    try:
+        _owned_item_row(item_id, user_id)
+        conn = get_db()
+        archive_item_by_id(conn, item_id)
+    except APIError as e:
+        return _render_my_items_error(user_id, e.message)
+    return redirect("/items/mine")
+
+
+@web_bp.route("/items/<int:item_id>/delete", methods=["POST"])
+def delete_item_page(item_id):
+    user_id = current_user_id()
+    try:
+        _owned_item_row(item_id, user_id)
+        conn = get_db()
+        delete_item_by_id(conn, item_id)
+    except APIError as e:
+        return _render_my_items_error(user_id, e.message)
+    return redirect("/items/mine")
 
 
 @web_bp.route("/login", methods=["GET"])

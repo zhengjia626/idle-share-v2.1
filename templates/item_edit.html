@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>编辑物品</h1>
+<form method="post" action="/items/{{ item.id }}/edit">
+  <label>名称：<input type="text" name="name" value="{{ item.name }}"></label><br>
+  <label>分类：
+  <select name="category">
+    {% for c in categories %}
+      <option value="{{ c }}"{% if c == item.category %} selected{% endif %}>{{ c }}</option>
+    {% endfor %}
+  </select></label><br>
+  <label>期望成交方式：
+  <select name="trade_method">
+    <option value="自提"{% if item.trade_method == "自提" %} selected{% endif %}>自提</option>
+    <option value="邮寄"{% if item.trade_method == "邮寄" %} selected{% endif %}>邮寄</option>
+    <option value="线下交换"{% if item.trade_method == "线下交换" %} selected{% endif %}>线下交换</option>
+  </select></label><br>
+  <label>描述：<textarea name="description">{{ item.description or "" }}</textarea></label><br>
+  <button type="submit">保存</button>
+</form>
+<p><a href="/items/mine">返回我的物品</a></p>
+{% endblock %}

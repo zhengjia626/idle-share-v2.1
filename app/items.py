@@ -201,14 +201,10 @@ def get_item(item_id):
     return jsonify(serialize_item(conn, row))
 
 
-@item_bp.route("/<int:item_id>", methods=["PATCH"])
-@token_required
-def update_item(item_id):
-    data = json_body()
+def update_item_fields(conn, item_id, data):
     allowed = ("name", "category", "description", "trade_method")
     if not any(field in data for field in allowed):
         raise APIError(400, "No updatable fields provided")
-    conn = get_db()
     row = conn.execute(
         "SELECT * FROM Item WHERE id = ? AND status = '正常'", (item_id,)
     ).fetchone()
@@ -246,13 +242,10 @@ def update_item(item_id):
     row = conn.execute(
         "SELECT * FROM Item WHERE id = ?", (item_id,)
     ).fetchone()
-    return jsonify(serialize_item(conn, row))
+    return row
 
 
-@item_bp.route("/<int:item_id>/archive", methods=["POST"])
-@token_required
-def archive_item(item_id):
-    conn = get_db()
+def archive_item_by_id(conn, item_id):
     row = conn.execute(
         "SELECT * FROM Item WHERE id = ?", (item_id,)
     ).fetchone()
@@ -267,13 +260,10 @@ def archive_item(item_id):
     row = conn.execute(
         "SELECT * FROM Item WHERE id = ?", (item_id,)
     ).fetchone()
-    return jsonify(serialize_item(conn, row))
+    return row
 
 
-@item_bp.route("/<int:item_id>", methods=["DELETE"])
-@token_required
-def delete_item(item_id):
-    conn = get_db()
+def delete_item_by_id(conn, item_id):
     row = conn.execute(
         "SELECT * FROM Item WHERE id = ?", (item_id,)
     ).fetchone()
@@ -284,4 +274,29 @@ def delete_item(item_id):
     )
     conn.execute("DELETE FROM Item WHERE id = ?", (item_id,))
     conn.commit()
+    return row
+
+
+@item_bp.route("/<int:item_id>", methods=["PATCH"])
+@token_required
+def update_item(item_id):
+    data = json_body()
+    conn = get_db()
+    row = update_item_fields(conn, item_id, data)
+    return jsonify(serialize_item(conn, row))
+
+
+@item_bp.route("/<int:item_id>/archive", methods=["POST"])
+@token_required
+def archive_item(item_id):
+    conn = get_db()
+    row = archive_item_by_id(conn, item_id)
+    return jsonify(serialize_item(conn, row))
+
+
+@item_bp.route("/<int:item_id>", methods=["DELETE"])
+@token_required
+def delete_item(item_id):
+    conn = get_db()
+    delete_item_by_id(conn, item_id)
     return jsonify({"deleted": True})

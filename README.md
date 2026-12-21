@@ -4,7 +4,7 @@
 
 ## 状态
 
-初始化阶段。需求与设计尚未确定，代码目录为空。
+功能已覆盖：物品发布/浏览/管理（编辑、下架、删除）、交换与成交请求、交易状态流转、站内通知、个人中心、评价与信任；提供 Web 页面与 `/api` JSON 接口。
 
 ## 工作方式
 
@@ -47,6 +47,6 @@ idle-share-secret
 
 ## 一键验收
 
-- `.venv/bin/python -m pytest -q` → 112 passed
+- `.venv/bin/python -m pytest -q` → 136 passed
 - `.venv/bin/flake8 app tests scripts` → 零报错
 - `.venv/bin/python scripts/smoke_e2e.py` → SMOKE PASSED (8 checks)

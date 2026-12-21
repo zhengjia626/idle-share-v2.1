@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>我的物品</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if items %}
+<ul>
+{% for item in items %}
+  <li>
+    <a href="/items/{{ item.id }}">{{ item.name }}</a>
+    （{{ item.status }}）
+    {% if item.status == "正常" %}
+      <a href="/items/{{ item.id }}/edit">编辑</a>
+      <form method="post" action="/items/{{ item.id }}/archive" style="display:inline">
+        <button type="submit">下架</button>
+      </form>
+    {% endif %}
+    <form method="post" action="/items/{{ item.id }}/delete" style="display:inline">
+      <button type="submit">删除</button>
+    </form>
+  </li>
+{% endfor %}
+</ul>
+{% else %}
+<p>暂无物品。</p>
+{% endif %}
+{% endblock %}

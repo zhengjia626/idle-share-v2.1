@@ -232,9 +232,14 @@
 | GET | `/items/<int:item_id>` | 物品详情（名称/描述/分类/图片/期望成交方式/发布时间） |
 | GET | `/items/new` | 发布表单页 |
 | POST | `/items/new` | 复用物品创建逻辑，成功重定向到 `/items/<id>` |
+| GET | `/items/mine` | 我的物品列表（仅当前用户发布的物品，含编辑/下架/删除入口） |
+| GET | `/items/<int:item_id>/edit` | 编辑表单页（仅所有者且物品状态为正常） |
+| POST | `/items/<int:item_id>/edit` | 更新已所有者的物品字段（name/category/trade_method/description），成功重定向到 `/items/<id>` |
+| POST | `/items/<int:item_id>/archive` | 下架已所有者的物品，重定向到 `/items/mine` |
+| POST | `/items/<int:item_id>/delete` | 删除已所有者的物品，重定向到 `/items/mine` |
 | GET | `/login` | 登录表单页 |
 | GET | `/register` | 注册表单页 |
 | GET | `/requests` | 请求列表（含状态） |
 | GET | `/trades` | 交易/订单列表（含状态流转） |
 
-页面对未登录用户开放；写操作本轮不强制鉴权拦截。
+页面对未登录用户开放；写操作本轮不强制鉴权拦截。编辑/下架/删除按当前用户校验所有权（非所有者返回页面错误“Not the item owner”）；已下架物品不可编辑，重复下架返回错误。
