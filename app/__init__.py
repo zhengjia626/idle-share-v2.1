@@ -12,6 +12,7 @@ from .requests import requests_bp
 from .web import web_bp
 from .trade import trades_bp
 from .notifications import notifications_bp
+from .reviews import reviews_bp
 
 
 def create_app(config_overrides=None):
@@ -31,6 +32,7 @@ def create_app(config_overrides=None):
     app.register_blueprint(web_bp)
     app.register_blueprint(trades_bp)
     app.register_blueprint(notifications_bp)
+    app.register_blueprint(reviews_bp)
     app.register_blueprint(me_bp)
 
     @app.errorhandler(APIError)

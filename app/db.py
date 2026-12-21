@@ -65,6 +65,19 @@ CREATE TABLE IF NOT EXISTS Notification (
     FOREIGN KEY (recipient_id) REFERENCES User(id),
     FOREIGN KEY (actor_id) REFERENCES User(id)
 );
+CREATE TABLE IF NOT EXISTS Review (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    trade_id INTEGER NOT NULL,
+    reviewer_id INTEGER NOT NULL,
+    reviewee_id INTEGER NOT NULL,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (trade_id, reviewer_id),
+    FOREIGN KEY (trade_id) REFERENCES Trade(id),
+    FOREIGN KEY (reviewer_id) REFERENCES User(id),
+    FOREIGN KEY (reviewee_id) REFERENCES User(id)
+);
 """
 
 

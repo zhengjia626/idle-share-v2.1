@@ -12,8 +12,9 @@
 | ItemImage | id | 物品图片 |
 | ExchangeRequest | id | 交换/成交请求 |
 | Trade | id | 交易订单 |
+| Review | id | 交易评价 |
 
-共 6 个实体（满足至少 5 个的要求）。
+共 7 个实体（满足至少 5 个的要求）。
 
 ## 2. 实体定义
 
@@ -107,6 +108,22 @@
 
 外键：recipient_id → User.id；actor_id → User.id。
 
+### 2.8 Review
+
+| 字段 | 类型 | 约束 |
+| --- | --- | --- |
+| id | INTEGER | 主键，自增 |
+| trade_id | INTEGER | NOT NULL，外键 → Trade.id |
+| reviewer_id | INTEGER | NOT NULL，外键 → User.id |
+| reviewee_id | INTEGER | NOT NULL，外键 → User.id |
+| rating | INTEGER | NOT NULL，CHECK 1-5 |
+| comment | TEXT | NULL |
+| created_at | TIMESTAMP | NOT NULL，默认当前时间 |
+
+外键：trade_id → Trade.id；reviewer_id → User.id；reviewee_id → User.id。
+
+唯一约束：UNIQUE(trade_id, reviewer_id)，同一用户对同一交易只能评价一次。
+
 ## 3. 关系与约束
 
 - User 1:N Item（通过 seller_id）。
@@ -128,3 +145,5 @@
 - `ExchangeRequest(status)`：状态筛选。
 - `Trade(request_id)`：查询交易。
 - `Trade(status)`：交易状态筛选。
+- `Review(trade_id)`：查询某交易的评价。
+- `Review(reviewee_id)`：查询某用户收到的评价。
