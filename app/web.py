@@ -20,6 +20,7 @@ from .requests import (
     set_request_status,
     fetch_request,
     REQUEST_TYPES,
+    REQUEST_STATUSES,
 )
 from .notifications import (
     list_notifications_for,
@@ -38,6 +39,7 @@ from .trade import (
     cancel_trade_for_user,
     fetch_trade,
     STATUS_ACTIONS,
+    TRADE_STATUSES,
 )
 from .reviews import (
     get_trade_participants,
@@ -122,11 +124,22 @@ def check_trade_access(trade_id):
         raise APIError(403, "Not a participant of this trade")
 
 
-def _request_entries():
+def _request_entries(user_id, status=None):
     conn = get_db()
+    clauses = [
+        "(from_user_id = ?"
+        " OR target_item_id IN (SELECT id FROM Item"
+        " WHERE seller_id = ?))"
+    ]
+    params = [user_id, user_id]
+    if status is not None:
+        clauses.append("status = ?")
+        params.append(status)
+    where = " WHERE " + " AND ".join(clauses)
     rows = conn.execute(
-        "SELECT * FROM ExchangeRequest"
-        " ORDER BY created_at DESC, id DESC"
+        "SELECT * FROM ExchangeRequest" + where +
+        " ORDER BY created_at DESC, id DESC",
+        params,
     ).fetchall()
     data = []
     for row in rows:
@@ -142,10 +155,22 @@ def _request_entries():
     return data
 
 
-def _trade_entries():
+def _trade_entries(user_id, status=None):
     conn = get_db()
+    sql = (
+        "SELECT t.* FROM Trade t"
+        " JOIN ExchangeRequest r ON r.id = t.request_id"
+        " JOIN Item i ON i.id = r.target_item_id"
+    )
+    where_parts = ["(r.from_user_id = ? OR i.seller_id = ?)"]
+    params = [user_id, user_id]
+    if status is not None:
+        where_parts.append("t.status = ?")
+        params.append(status)
+    where = " WHERE " + " AND ".join(where_parts)
     rows = conn.execute(
-        "SELECT * FROM Trade ORDER BY created_at DESC, id DESC"
+        sql + where + " ORDER BY t.created_at DESC, t.id DESC",
+        params,
     ).fetchall()
     data = []
     for row in rows:
@@ -271,12 +296,36 @@ def register_submit():
 
 @web_bp.route("/requests", methods=["GET"])
 def requests_page():
-    return render_template("requests.html", requests=_request_entries())
+    user_id = current_user_id()
+    status = request.args.get("status")
+    if status is not None:
+        status = status.strip()
+        if status == "" or status not in REQUEST_STATUSES:
+            status = None
+    entries = _request_entries(user_id, status)
+    return render_template(
+        "requests.html",
+        requests=entries,
+        status=status or "",
+        statuses=REQUEST_STATUSES,
+    )
 
 
 @web_bp.route("/trades", methods=["GET"])
 def trades_page():
-    return render_template("trades.html", trades=_trade_entries())
+    user_id = current_user_id()
+    status = request.args.get("status")
+    if status is not None:
+        status = status.strip()
+        if status == "" or status not in TRADE_STATUSES:
+            status = None
+    entries = _trade_entries(user_id, status)
+    return render_template(
+        "trades.html",
+        trades=entries,
+        status=status or "",
+        statuses=TRADE_STATUSES,
+    )
 
 
 @web_bp.route("/notifications", methods=["GET"])
