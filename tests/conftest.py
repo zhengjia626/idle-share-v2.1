@@ -6,7 +6,11 @@ from app import create_app
 @pytest.fixture
 def app(tmp_path):
     db_path = tmp_path / "test.db"
-    app = create_app({"DATABASE": str(db_path), "TESTING": True})
+    app = create_app({
+        "DATABASE": str(db_path),
+        "TESTING": True,
+        "UPLOAD_FOLDER": str(tmp_path / "uploads"),
+    })
     yield app
 
 

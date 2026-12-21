@@ -1,4 +1,7 @@
-from flask import Blueprint, g, jsonify, request
+import os
+import uuid
+
+from flask import Blueprint, current_app, g, jsonify, request
 
 from .auth import token_required
 from .db import get_db
@@ -8,6 +11,7 @@ from .utils import json_body, parse_int_arg, require_str, row_to_dict
 item_bp = Blueprint("items", __name__, url_prefix="/api/items")
 
 TRADE_METHODS = ("自提", "邮寄", "线下交换")
+MAX_IMAGE_SIZE = 5 * 1024 * 1024
 
 
 def serialize_item(conn, item):
@@ -124,6 +128,44 @@ def query_items(conn, category=None, keyword=None,
         ).fetchall()
     data = [serialize_item(conn, row) for row in rows]
     return data, total
+
+
+@item_bp.route("/<int:item_id>/images", methods=["POST"])
+@token_required
+def upload_item_image(item_id):
+    conn = get_db()
+    row = conn.execute(
+        "SELECT * FROM Item WHERE id = ? AND status = '正常'",
+        (item_id,),
+    ).fetchone()
+    if row is None:
+        raise APIError(404, "Item not found")
+    file = request.files.get("image")
+    if file is None or file.filename == "":
+        raise APIError(400, "No file part")
+    filename = os.path.basename(file.filename or "")
+    if not (filename.endswith(".jpg") or filename.endswith(".png")):
+        raise APIError(
+            422, "Invalid image file; only jpg or png is supported"
+        )
+    data = file.read()
+    if len(data) > MAX_IMAGE_SIZE:
+        raise APIError(422, "Image exceeds 5MB limit")
+    ext = filename.rsplit(".", 1)[-1]
+    stored_name = "%s.%s" % (uuid.uuid4().hex, ext)
+    upload_folder = current_app.config["UPLOAD_FOLDER"]
+    os.makedirs(upload_folder, exist_ok=True)
+    with open(os.path.join(upload_folder, stored_name), "wb") as f:
+        f.write(data)
+    conn.execute(
+        "INSERT INTO ItemImage (item_id, url) VALUES (?, ?)",
+        (item_id, "uploads/" + stored_name),
+    )
+    conn.commit()
+    item = conn.execute(
+        "SELECT * FROM Item WHERE id = ?", (item_id,)
+    ).fetchone()
+    return jsonify(serialize_item(conn, item)), 201
 
 
 @item_bp.route("", methods=["GET"])

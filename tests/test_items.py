@@ -1,3 +1,6 @@
+import io
+
+
 def register_user(client, username="alice"):
     resp = client.post("/api/auth/register", json={
         "username": username,
@@ -201,3 +204,78 @@ def test_list_items_includes_category_name(app, client):
     list_resp = client.get("/api/items", headers=auth_header(token))
     body = list_resp.get_json()
     assert body["data"][0]["category"] == "books"
+
+
+def test_upload_item_image_success(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(client, token)
+    item_id = resp.get_json()["id"]
+    data = {"image": (io.BytesIO(b"pngdata"), "photo.png")}
+    resp = client.post(
+        "/api/items/%d/images" % item_id,
+        data=data,
+        content_type="multipart/form-data",
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 201
+    body = resp.get_json()
+    assert len(body["images"]) == 2
+    assert body["images"][1].startswith("uploads/")
+
+
+def test_upload_item_image_invalid_ext(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(client, token)
+    item_id = resp.get_json()["id"]
+    data = {"image": (io.BytesIO(b"gifdata"), "photo.gif")}
+    resp = client.post(
+        "/api/items/%d/images" % item_id,
+        data=data,
+        content_type="multipart/form-data",
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 422
+
+
+def test_upload_item_image_too_large(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(client, token)
+    item_id = resp.get_json()["id"]
+    data = {
+        "image": (io.BytesIO(b"x" * (5 * 1024 * 1024 + 1)),
+                  "big.png")
+    }
+    resp = client.post(
+        "/api/items/%d/images" % item_id,
+        data=data,
+        content_type="multipart/form-data",
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 422
+
+
+def test_upload_item_image_missing(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(client, token)
+    item_id = resp.get_json()["id"]
+    resp = client.post(
+        "/api/items/%d/images" % item_id,
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 400
+
+
+def test_upload_item_image_not_found(app, client):
+    token = register_user(client)
+    data = {"image": (io.BytesIO(b"pngdata"), "photo.png")}
+    resp = client.post(
+        "/api/items/999/images",
+        data=data,
+        content_type="multipart/form-data",
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 404

@@ -43,5 +43,6 @@ def create_app(config_overrides=None):
         return jsonify(payload), error.status_code
 
     init_db_for_app(app)
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     install_basic_auth(app)
     return app
