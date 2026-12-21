@@ -15,8 +15,9 @@
 
 - `docs/requirements/` — 需求文档
 - `docs/design/` — 设计文档与 ADR
-- `app/` — 应用代码（结构待设计）
-- `tests/` — 测试
+- `app/` — 应用代码（Flask 应用：auth / items / requests / trades / notifications / me / reviews / web）
+- `templates/` — Jinja2 模板
+- `tests/` — 测试（pytest；`scripts/smoke_e2e.py` 为端到端冒烟）
 
 ## 旧项目
 

@@ -29,7 +29,7 @@
 
 | 验收标准 | 状态 | 证据 |
 | --- | --- | --- |
-| 合法状态迁移共 3 组（待处理→已接受、已接受→完成、已接受→取消） | ⚠️ 实现支持 4 条迁移 | 待处理→已接受（`test_update_trade_success`）、待处理→已取消（`test_update_trade_cancel_from_pending`）、已接受→完成（`test_complete_success`）、已接受→取消（`test_cancel_trade_from_accepted`）。SRS 写"3组"与 E12 action 枚举（含 cancel）存在矛盾，以 data model 的"状态机为 待处理 → 已接受 → 已完成，或 已接受 → 已取消"为准，待统一 SRS |
+| 合法状态迁移共 4 组（待处理→已接受、待处理→已取消、已接受→完成、已接受→取消） | ✅ | 待处理→已接受（`test_update_trade_success`）、待处理→已取消（`test_update_trade_cancel_from_pending`）、已接受→完成（`test_complete_success`）、已接受→取消（`test_cancel_trade_from_accepted`）；SRS（docs/requirements/03-transaction-order.md）与 data model 已统一为 4 组
 | 交易完成响应时间 P95≤2s | ✅ | `docs/design/04-load-test-report.md`（p95=8ms ≤ 2s） |
 | 取消后，交易状态为已取消 | ✅ | `test_update_trade_cancel_from_pending`、`test_cancel_trade_from_accepted` |
 | 查询支持按状态筛选，列表分页每页 20 条 | ✅ | `test_list_trades_status_filter`（状态筛选 + 分页参数校验） |
@@ -38,7 +38,3 @@
 ## 4-6 增量模块（消息通知 / 个人中心与评价）
 
 模块 4（站内消息通知）、5（个人中心与账户）、6（评价与信任）的需求文档分别落在 `docs/requirements/04-notifications.md`、`05-me.md`、`06-reviews.md`，端点契约见 `docs/design/02-api-contract.md` 第 4 节（E17–E25）。测试覆盖：通知列表/已读/回复（`tests/test_notifications.py`）、个人资料更新与聚合视图（`tests/test_me.py`）、评价创建/列表/信任度（`tests/test_reviews.py`）、请求与交易页面状态筛选（`tests/test_list_page_access.py`）。
-
-## 已知差距与待定事项
-
-1. **Trade 状态机迁移数**：见上表 ⚠️ 项（SRS 写"3组"，实际实现 4 条：待处理→已接受、待处理→已取消、已接受→完成、已接受→取消）。SRS 与 data model 的表述存在矛盾，以 data model 的说明为准，待统一 SRS。
