@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>交易详情</h1>
+{% if error %}
+<p class="error">{{ error }}</p>
+{% endif %}
+<p>交易 ID：{{ trade.id }}</p>
+<p>状态：{{ trade.status }}</p>
+<p>创建时间：{{ trade.created_at }}</p>
+{% if trade.completed_at %}
+<p>完成时间：{{ trade.completed_at }}</p>
+{% endif %}
+<p>关联物品：{{ item.name }}</p>
+<p>期望交付方式：{{ req.trade_method }}</p>
+<h2>交易双方</h2>
+<p>请求方：{{ from_user.username }}</p>
+<p>卖家：{{ seller_user.username }}</p>
+<h2>信任度</h2>
+<p>请求方：avg {{ from_trust_avg if from_trust_avg is not none else "—" }}（{{ from_trust_count }} 条）</p>
+<p>卖家：avg {{ seller_trust_avg if seller_trust_avg is not none else "—" }}（{{ seller_trust_count }} 条）</p>
+<h2>已有评价</h2>
+<table>
+  <tr><th>评价人</th><th>星级</th><th>评论</th><th>时间</th></tr>
+{% for r in from_reviews %}
+  <tr>
+    <td>{{ r.reviewer_name }}</td>
+    <td>{{ r.rating }}</td>
+    <td>{{ r.comment if r.comment else "—" }}</td>
+    <td>{{ r.created_at }}</td>
+  </tr>
+{% else %}
+  <tr><td colspan="4">暂无评价</td></tr>
+{% endfor %}
+{% for r in seller_reviews %}
+  <tr>
+    <td>{{ r.reviewer_name }}</td>
+    <td>{{ r.rating }}</td>
+    <td>{{ r.comment if r.comment else "—" }}</td>
+    <td>{{ r.created_at }}</td>
+  </tr>
+{% else %}
+  <tr><td colspan="4">暂无评价</td></tr>
+{% endfor %}
+{% if show_form %}
+<h2>评价</h2>
+<form method="post" action="/trades/{{ trade.id }}/review">
+  <label>星级</label>
+  <select name="rating">
+    <option value="1">1</option>
+    <option value="2">2</option>
+    <option value="3">3</option>
+    <option value="4">4</option>
+    <option value="5">5</option>
+  </select>
+  <label>评论</label>
+  <textarea name="comment"></textarea>
+  <button>提交评价</button>
+</form>
+{% endif %}
+{% endblock %}

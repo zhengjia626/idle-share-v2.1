@@ -15,6 +15,7 @@
     <td>{{ t.completed_at if t.completed_at else "—" }}</td>
     <td>{{ t.transitions | join(", ") if t.transitions else "—" }}</td>
     <td>
+    <a href="/trades/{{ t.id }}">查看详情</a>
     {% if t.status == "已接受" %}
       <form method="post" action="/trades/{{ t.id }}/complete">
         <button>确认完成</button>

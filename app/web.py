@@ -34,6 +34,11 @@ from .trade import (
     fetch_trade,
     STATUS_ACTIONS,
 )
+from .reviews import (
+    get_trade_participants,
+    list_review_summary,
+    user_display_name,
+)
 
 web_bp = Blueprint("web", __name__)
 
@@ -394,3 +399,147 @@ def cancel_trade_page(trade_id):
             "trades.html", trades=_trade_entries(), error=e.message
         )
     return redirect("/trades")
+
+
+def _user_row(conn, user_id):
+    return conn.execute(
+        "SELECT * FROM User WHERE id = ?", (user_id,)
+    ).fetchone()
+
+
+def _trade_detail_data(conn, trade_id):
+    trade = fetch_trade(conn, trade_id)
+    if trade is None:
+        abort(404)
+    participants = get_trade_participants(conn, trade_id)
+    req = conn.execute(
+        "SELECT * FROM ExchangeRequest WHERE id = ?",
+        (trade["request_id"],),
+    ).fetchone()
+    if req is None:
+        abort(404)
+    item = conn.execute(
+        "SELECT * FROM Item WHERE id = ?", (req["target_item_id"],)
+    ).fetchone()
+    if item is None:
+        abort(404)
+    from_user = _user_row(conn, req["from_user_id"])
+    seller_user = _user_row(conn, item["seller_id"])
+    from_reviews = conn.execute(
+        "SELECT * FROM Review WHERE reviewee_id = ?",
+        (from_user["id"],),
+    ).fetchall()
+    seller_reviews = conn.execute(
+        "SELECT * FROM Review WHERE reviewee_id = ?",
+        (seller_user["id"],),
+    ).fetchall()
+    return {
+        "trade": trade,
+        "req": req,
+        "item": item,
+        "from_user": from_user,
+        "seller_user": seller_user,
+        "participants": participants,
+        "from_reviews": from_reviews,
+        "seller_reviews": seller_reviews,
+    }
+
+
+def _trust_of(rows):
+    count = len(rows)
+    if count == 0:
+        avg = None
+    else:
+        avg = round(sum(r["rating"] for r in rows) / count, 1)
+    return avg, count
+
+
+def _render_trade_detail(conn, trade_id, error=None):
+    data = _trade_detail_data(conn, trade_id)
+    from_avg, from_count = _trust_of(data["from_reviews"])
+    seller_avg, seller_count = _trust_of(data["seller_reviews"])
+    from_entries = [
+        list_review_summary(
+            row,
+            user_display_name(conn, row["reviewer_id"]),
+        )
+        for row in data["from_reviews"]
+    ]
+    seller_entries = [
+        list_review_summary(
+            row,
+            user_display_name(conn, row["reviewer_id"]),
+        )
+        for row in data["seller_reviews"]
+    ]
+    uid = current_user_id()
+    is_participant = uid in data["participants"]
+    trade_completed = data["trade"]["status"] == "已完成"
+    already_reviewed = any(
+        r["reviewer_id"] == uid
+        for r in data["from_reviews"] + data["seller_reviews"]
+    )
+    show_form = is_participant and trade_completed and not already_reviewed
+    return render_template(
+        "trade_detail.html",
+        trade=data["trade"],
+        req=data["req"],
+        item=data["item"],
+        from_user=data["from_user"],
+        seller_user=data["seller_user"],
+        from_trust_avg=from_avg,
+        from_trust_count=from_count,
+        seller_trust_avg=seller_avg,
+        seller_trust_count=seller_count,
+        from_reviews=from_entries,
+        seller_reviews=seller_entries,
+        show_form=show_form,
+        error=error,
+    )
+
+
+@web_bp.route("/trades/<int:trade_id>", methods=["GET"])
+def trade_detail_page(trade_id):
+    conn = get_db()
+    return _render_trade_detail(conn, trade_id)
+
+
+@web_bp.route("/trades/<int:trade_id>/review", methods=["POST"])
+def submit_trade_review(trade_id):
+    conn = get_db()
+    data = _trade_detail_data(conn, trade_id)
+    uid = current_user_id()
+    if uid not in data["participants"]:
+        return _render_trade_detail(
+            conn, trade_id,
+            error="Only trade participants can review",
+        )
+    if data["trade"]["status"] != "已完成":
+        return _render_trade_detail(
+            conn, trade_id,
+            error="Trade must be completed before review",
+        )
+    if any(
+        r["reviewer_id"] == uid
+        for r in data["from_reviews"] + data["seller_reviews"]
+    ):
+        return _render_trade_detail(
+            conn, trade_id, error="Already reviewed this trade"
+        )
+    rating = request.form.get("rating", "")
+    if rating not in ("1", "2", "3", "4", "5"):
+        return _render_trade_detail(
+            conn, trade_id, error="Invalid rating"
+        )
+    comment = request.form.get("comment", "")
+    if uid == data["participants"][0]:
+        reviewee_id = data["participants"][1]
+    else:
+        reviewee_id = data["participants"][0]
+    conn.execute(
+        "INSERT INTO Review (trade_id, reviewer_id, reviewee_id,"
+        " rating, comment) VALUES (?, ?, ?, ?, ?)",
+        (trade_id, uid, reviewee_id, int(rating), comment or None),
+    )
+    conn.commit()
+    return redirect("/trades/%d" % trade_id)

@@ -19,3 +19,10 @@ td, th {
 img {
   max-width: 300px;
 }
+.error {
+  color: #b00;
+}
+form select,
+form textarea {
+  margin-right: 0.5em;
+}
