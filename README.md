@@ -21,3 +21,26 @@
 ## 旧项目
 
 `~/agent-work/sites/idle-share-mvp` 保留作功能参考，不迁移代码。
+
+## 跨机访问
+
+通过环境变量配置绑定地址与可选 Basic Auth：
+
+- `IDLE_SHARE_HOST`：绑定 host，默认 `127.0.0.1`。
+- `IDLE_SHARE_PORT`：绑定端口，默认 `5001`。
+- `IDLE_SHARE_TOKEN_FILE`：可选；设置后启用 Basic Auth 保护所有路由（包括 API 与页面）。文件第一行为密码（strip 后）。
+- `IDLE_SHARE_USER`：Basic Auth 用户名，默认 `idle`。
+
+示例启动命令：
+
+```bash
+IDLE_SHARE_HOST=0.0.0.0 IDLE_SHARE_PORT=5001 IDLE_SHARE_TOKEN_FILE=/path/to/token IDLE_SHARE_USER=idle python app.py
+```
+
+token 文件内容（第一行为密码）：
+
+```
+idle-share-secret
+```
+
+未设置 `IDLE_SHARE_TOKEN_FILE` 时行为与本地运行完全一致（不启用 Basic Auth）。
