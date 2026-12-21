@@ -44,3 +44,9 @@ idle-share-secret
 ```
 
 未设置 `IDLE_SHARE_TOKEN_FILE` 时行为与本地运行完全一致（不启用 Basic Auth）。
+
+## 一键验收
+
+- `.venv/bin/python -m pytest -q` → 112 passed
+- `.venv/bin/flake8 app tests scripts` → 零报错
+- `.venv/bin/python scripts/smoke_e2e.py` → SMOKE PASSED (8 checks)

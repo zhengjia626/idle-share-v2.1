@@ -189,3 +189,30 @@ def test_reply_creates_notification(app, client):
     body = list_resp.get_json()
     assert body["total"] == 1
     assert body["data"][0]["event_type"] == "reply"
+
+
+def test_notification_failure_does_not_break_request_flow(
+    app, client, monkeypatch
+):
+    import app.notifications as notifications_module
+
+    def raise_runtime_error():
+        raise RuntimeError("simulated notification failure")
+
+    monkeypatch.setattr(
+        notifications_module, "get_db", raise_runtime_error
+    )
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    item_id = create_item(client, token_a)
+    request_id = create_request(client, token_b, item_id)
+    resp = client.post(
+        "/api/requests/%d/respond" % request_id,
+        json={"respond": "accept"},
+        headers=auth_header(token_a),
+    )
+    assert resp.status_code == 200
+    resp = client.get("/api/trades", headers=auth_header(token_a))
+    body = resp.get_json()
+    assert body["total"] >= 1
