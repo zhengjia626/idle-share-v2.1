@@ -1,6 +1,7 @@
 from flask import Blueprint, g, jsonify, request
 
 from .auth import token_required
+from .notifications import notify
 from .db import get_db
 from .errors import APIError
 from .utils import json_body, parse_int_arg, require_str
@@ -12,6 +13,18 @@ requests_bp = Blueprint(
 REQUEST_STATUSES = ("待处理", "已接受", "已拒绝", "已取消")
 TRADE_METHODS = ("自提", "邮寄", "线下交换")
 REQUEST_TYPES = ("交换", "成交")
+
+
+def _notify(recipient_id, event_type, content,
+            related_type, related_id):
+    actor_id = None
+    if "current_user" in g:
+        actor_id = g.current_user["id"]
+    if actor_id is not None:
+        notify(
+            recipient_id, actor_id, event_type, content,
+            related_type, related_id,
+        )
 
 
 def serialize_request(row):
@@ -76,7 +89,19 @@ def create_request_for_user(
         (user_id, target_item_id, request_type, trade_method),
     )
     conn.commit()
-    return fetch_request(conn, cursor.lastrowid)
+    row = fetch_request(conn, cursor.lastrowid)
+    item = conn.execute(
+        "SELECT seller_id FROM Item WHERE id = ?",
+        (target_item_id,),
+    ).fetchone()
+    if item is not None:
+        _notify(
+            item["seller_id"],
+            "request_created",
+            "您收到一条新的交换/成交请求",
+            "item", target_item_id,
+        )
+    return row
 
 
 def set_request_status(request_id, new_status):
@@ -97,7 +122,30 @@ def set_request_status(request_id, new_status):
                 " VALUES (?, '待处理')", (request_id,)
             )
     conn.commit()
-    return fetch_request(conn, request_id)
+    row = fetch_request(conn, request_id)
+    if new_status in ("已接受", "已拒绝"):
+        _notify(
+            row["from_user_id"],
+            "request_accepted" if new_status == "已接受"
+            else "request_rejected",
+            "您的请求已被%s" % (
+                "接受" if new_status == "已接受" else "拒绝"
+            ),
+            "request", request_id,
+        )
+    elif new_status == "已取消":
+        item = conn.execute(
+            "SELECT seller_id FROM Item WHERE id = ?",
+            (row["target_item_id"],),
+        ).fetchone()
+        if item is not None:
+            _notify(
+                item["seller_id"],
+                "request_cancelled",
+                "您的请求已被取消",
+                "request", request_id,
+            )
+    return row
 
 
 @requests_bp.route("", methods=["POST"])

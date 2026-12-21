@@ -1,0 +1,191 @@
+def register_user(client, username):
+    resp = client.post("/api/auth/register", json={
+        "username": username,
+        "email": username + "@example.com",
+        "password": "secret123",
+    })
+    assert resp.status_code == 201
+    return resp.get_json()["token"]
+
+
+def auth_header(token):
+    return {"Authorization": "Bearer " + token}
+
+
+def add_category(app, name="books"):
+    with app.app_context():
+        from app.db import get_db
+
+        conn = get_db()
+        conn.execute(
+            "INSERT INTO Category (name) VALUES (?)", (name,)
+        )
+        conn.commit()
+
+
+def create_item(client, token):
+    resp = client.post("/api/items", json={
+        "name": "Desk",
+        "category": "books",
+        "trade_method": "自提",
+        "images": [{"url": "http://example.com/desk.jpg"}],
+    }, headers=auth_header(token))
+    assert resp.status_code == 201
+    return resp.get_json()["id"]
+
+
+def create_request(client, token, item_id):
+    resp = client.post(
+        "/api/requests",
+        json={
+            "target_item_id": item_id,
+            "request_type": "交换",
+            "trade_method": "自提",
+        },
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 201
+    return resp.get_json()["id"]
+
+
+def test_request_creation_creates_notification(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    item_id = create_item(client, token_a)
+    resp = client.post(
+        "/api/requests",
+        json={
+            "target_item_id": item_id,
+            "request_type": "交换",
+            "trade_method": "自提",
+        },
+        headers=auth_header(token_b),
+    )
+    assert resp.status_code == 201
+    list_resp = client.get(
+        "/api/notifications", headers=auth_header(token_a)
+    )
+    body = list_resp.get_json()
+    assert body["total"] == 1
+    assert body["data"][0]["event_type"] == "request_created"
+
+
+def test_respond_accept_creates_notification(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    item_id = create_item(client, token_a)
+    request_id = create_request(client, token_b, item_id)
+    resp = client.post(
+        "/api/requests/%d/respond" % request_id,
+        json={"respond": "accept"},
+        headers=auth_header(token_a),
+    )
+    assert resp.status_code == 200
+    list_resp = client.get(
+        "/api/notifications", headers=auth_header(token_b)
+    )
+    body = list_resp.get_json()
+    assert body["total"] == 1
+    assert body["data"][0]["event_type"] == "request_accepted"
+
+
+def test_request_cancel_creates_notification(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    item_id = create_item(client, token_a)
+    request_id = create_request(client, token_b, item_id)
+    resp = client.post(
+        "/api/requests/%d/cancel" % request_id,
+        headers=auth_header(token_b),
+    )
+    assert resp.status_code == 200
+    list_resp = client.get(
+        "/api/notifications", headers=auth_header(token_a)
+    )
+    body = list_resp.get_json()
+    assert body["total"] == 2
+    assert body["data"][0]["event_type"] == "request_cancelled"
+
+
+def test_trade_complete_creates_notification(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    item_id = create_item(client, token_a)
+    request_id = create_request(client, token_b, item_id)
+    resp = client.post(
+        "/api/requests/%d/respond" % request_id,
+        json={"respond": "accept"},
+        headers=auth_header(token_a),
+    )
+    assert resp.status_code == 200
+    trade_resp = client.get("/api/trades", headers=auth_header(token_a))
+    trade_id = trade_resp.get_json()["data"][0]["id"]
+    resp = client.patch(
+        "/api/trades/%d" % trade_id,
+        json={"action": "accept"},
+        headers=auth_header(token_a),
+    )
+    assert resp.status_code == 200
+    resp = client.post(
+        "/api/trades/%d/complete" % trade_id,
+        headers=auth_header(token_a),
+    )
+    assert resp.status_code == 200
+    list_resp = client.get(
+        "/api/notifications", headers=auth_header(token_b)
+    )
+    body = list_resp.get_json()
+    assert body["total"] == 2
+    assert body["data"][0]["event_type"] == "trade_completed"
+
+
+def test_list_notifications_and_mark_read(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    item_id = create_item(client, token_a)
+    create_request(client, token_b, item_id)
+    list_resp = client.get(
+        "/api/notifications", headers=auth_header(token_a)
+    )
+    body = list_resp.get_json()
+    assert body["total"] == 1
+    nid = body["data"][0]["id"]
+    patch_resp = client.patch(
+        "/api/notifications/%d/read" % nid,
+        headers=auth_header(token_a),
+    )
+    assert patch_resp.status_code == 200
+    list_resp = client.get(
+        "/api/notifications", headers=auth_header(token_a)
+    )
+    body = list_resp.get_json()
+    assert body["data"][0]["is_read"] == 1
+
+
+def test_reply_creates_notification(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    item_id = create_item(client, token_a)
+    create_request(client, token_b, item_id)
+    list_resp = client.get(
+        "/api/notifications", headers=auth_header(token_a)
+    )
+    nid = list_resp.get_json()["data"][0]["id"]
+    resp = client.post(
+        "/api/notifications/%d/reply" % nid,
+        json={"content": "收到"},
+        headers=auth_header(token_b),
+    )
+    assert resp.status_code == 201
+    list_resp = client.get(
+        "/api/notifications", headers=auth_header(token_b)
+    )
+    body = list_resp.get_json()
+    assert body["total"] == 1
+    assert body["data"][0]["event_type"] == "reply"

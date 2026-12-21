@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>消息通知</h1>
+{% if error %}
+<p class="error">{{ error }}</p>
+{% endif %}
+<table>
+  <tr><th>ID</th><th>事件</th><th>内容</th><th>时间</th><th>已读</th><th>操作</th></tr>
+{% for n in notifications %}
+  <tr>
+    <td>{{ n.id }}</td>
+    <td>{{ n.event_type }}</td>
+    <td>{{ n.content }}</td>
+    <td>{{ n.created_at }}</td>
+    <td>{{ "已读" if n.is_read else "未读" }}</td>
+    <td>
+      <form method="post" action="/notifications/{{ n.id }}/read">
+        <button>标已读</button>
+      </form>
+      <form method="post" action="/notifications/{{ n.id }}/reply">
+        <input type="text" name="content">
+        <button>回复</button>
+      </form>
+    </td>
+  </tr>
+{% else %}
+  <tr><td colspan="6">暂无通知</td></tr>
+{% endfor %}
+</table>
+{% endblock %}

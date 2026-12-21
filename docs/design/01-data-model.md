@@ -91,6 +91,22 @@
 
 外键：request_id → ExchangeRequest.id。
 
+### 2.7 Notification
+
+| 字段 | 类型 | 约束 |
+| --- | --- | --- |
+| id | INTEGER | 主键，自增 |
+| recipient_id | INTEGER | NOT NULL，外键 → User.id |
+| actor_id | INTEGER | NOT NULL，外键 → User.id |
+| event_type | VARCHAR(64) | NOT NULL |
+| content | TEXT | NOT NULL |
+| related_type | VARCHAR(32) | NOT NULL |
+| related_id | INTEGER | NOT NULL |
+| is_read | INTEGER | NOT NULL，默认 0 |
+| created_at | TIMESTAMP | NOT NULL，默认当前时间 |
+
+外键：recipient_id → User.id；actor_id → User.id。
+
 ## 3. 关系与约束
 
 - User 1:N Item（通过 seller_id）。

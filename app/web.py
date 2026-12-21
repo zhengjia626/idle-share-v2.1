@@ -16,6 +16,11 @@ from .requests import (
     fetch_request,
     REQUEST_TYPES,
 )
+from .notifications import (
+    list_notifications_for,
+    mark_notification_read,
+    reply_to_notification,
+)
 from .trade import (
     serialize_trade,
     complete_trade_for_user,
@@ -238,6 +243,46 @@ def requests_page():
 @web_bp.route("/trades", methods=["GET"])
 def trades_page():
     return render_template("trades.html", trades=_trade_entries())
+
+
+@web_bp.route("/notifications", methods=["GET"])
+def notifications_page():
+    user_id = current_user_id()
+    entries = list_notifications_for(user_id)
+    return render_template("notifications.html", notifications=entries)
+
+
+@web_bp.route("/notifications/<int:nid>/read", methods=["POST"])
+def mark_notification_read_page(nid):
+    try:
+        mark_notification_read(nid)
+    except APIError as e:
+        return render_template(
+            "notifications.html",
+            notifications=list_notifications_for(current_user_id()),
+            error=e.message,
+        )
+    return redirect("/notifications")
+
+
+@web_bp.route("/notifications/<int:nid>/reply", methods=["POST"])
+def reply_notification_page(nid):
+    content = request.form.get("content", "")
+    if not content:
+        return render_template(
+            "notifications.html",
+            notifications=list_notifications_for(current_user_id()),
+            error="Missing content",
+        )
+    try:
+        reply_to_notification(nid, content)
+    except APIError as e:
+        return render_template(
+            "notifications.html",
+            notifications=list_notifications_for(current_user_id()),
+            error=e.message,
+        )
+    return redirect("/notifications")
 
 
 @web_bp.route("/items/<int:item_id>/request", methods=["POST"])

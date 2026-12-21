@@ -3,7 +3,21 @@ from flask import Blueprint, g, jsonify, request
 from .auth import token_required
 from .db import get_db
 from .errors import APIError
+from .notifications import notify
 from .utils import json_body, parse_int_arg, require_str
+
+
+def _notify(recipient_id, event_type, content,
+            related_type, related_id):
+    actor_id = None
+    if "current_user" in g:
+        actor_id = g.current_user["id"]
+    if actor_id is not None:
+        notify(
+            recipient_id, actor_id, event_type, content,
+            related_type, related_id,
+        )
+
 
 trades_bp = Blueprint(
     "trades", __name__, url_prefix="/api/trades"
@@ -72,7 +86,18 @@ def complete_trade_for_user(trade_id):
         " completed_at = CURRENT_TIMESTAMP WHERE id = ?", (trade_id,)
     )
     conn.commit()
-    return fetch_trade(conn, trade_id)
+    row = fetch_trade(conn, trade_id)
+    req = conn.execute(
+        "SELECT from_user_id FROM ExchangeRequest WHERE id = ?",
+        (row["request_id"],),
+    ).fetchone()
+    if req is not None:
+        _notify(
+            req["from_user_id"],
+            "trade_completed",
+            "您的交易已完成", "trade", trade_id,
+        )
+    return row
 
 
 def cancel_trade_for_user(trade_id):
@@ -87,7 +112,18 @@ def cancel_trade_for_user(trade_id):
         (trade_id,),
     )
     conn.commit()
-    return fetch_trade(conn, trade_id)
+    row = fetch_trade(conn, trade_id)
+    req = conn.execute(
+        "SELECT from_user_id FROM ExchangeRequest WHERE id = ?",
+        (row["request_id"],),
+    ).fetchone()
+    if req is not None:
+        _notify(
+            req["from_user_id"],
+            "trade_cancelled",
+            "您的交易已取消", "trade", trade_id,
+        )
+    return row
 
 
 @trades_bp.route("", methods=["GET"])

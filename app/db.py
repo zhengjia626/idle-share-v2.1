@@ -52,6 +52,19 @@ CREATE TABLE IF NOT EXISTS Trade (
     completed_at TIMESTAMP,
     FOREIGN KEY (request_id) REFERENCES ExchangeRequest(id)
 );
+CREATE TABLE IF NOT EXISTS Notification (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    recipient_id INTEGER NOT NULL,
+    actor_id INTEGER NOT NULL,
+    event_type VARCHAR(64) NOT NULL,
+    content TEXT NOT NULL,
+    related_type VARCHAR(32) NOT NULL,
+    related_id INTEGER NOT NULL,
+    is_read INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (recipient_id) REFERENCES User(id),
+    FOREIGN KEY (actor_id) REFERENCES User(id)
+);
 """
 
 
