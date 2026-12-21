@@ -21,6 +21,12 @@ from .notifications import (
     mark_notification_read,
     reply_to_notification,
 )
+from .me import (
+    fetch_user,
+    get_me_summary,
+    serialize_user,
+    update_profile,
+)
 from .trade import (
     serialize_trade,
     complete_trade_for_user,
@@ -283,6 +289,28 @@ def reply_notification_page(nid):
             error=e.message,
         )
     return redirect("/notifications")
+
+
+@web_bp.route("/me", methods=["GET"])
+def me_page():
+    user_id = current_user_id()
+    conn = get_db()
+    user = fetch_user(conn, user_id)
+    profile = serialize_user(user)
+    summary = get_me_summary(conn, user_id)
+    return render_template("me.html", user=profile, summary=summary)
+
+
+@web_bp.route("/me", methods=["POST"])
+def update_me_page():
+    user_id = current_user_id()
+    data = {}
+    if "display_name" in request.form:
+        data["display_name"] = request.form.get("display_name") or None
+    if "bio" in request.form:
+        data["bio"] = request.form.get("bio") or None
+    update_profile(user_id, data)
+    return redirect("/me")
 
 
 @web_bp.route("/items/<int:item_id>/request", methods=["POST"])

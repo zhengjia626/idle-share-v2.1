@@ -68,8 +68,24 @@ CREATE TABLE IF NOT EXISTS Notification (
 """
 
 
+def _ensure_user_profile_columns(connection):
+    rows = connection.execute("PRAGMA table_info(User)").fetchall()
+    names = set()
+    for row in rows:
+        names.add(row[1])
+    if "display_name" not in names:
+        connection.execute(
+            "ALTER TABLE User ADD COLUMN display_name VARCHAR(64)"
+        )
+    if "bio" not in names:
+        connection.execute(
+            "ALTER TABLE User ADD COLUMN bio VARCHAR(255)"
+        )
+
+
 def init_db(connection):
     connection.executescript(SCHEMA)
+    _ensure_user_profile_columns(connection)
     connection.commit()
 
 
