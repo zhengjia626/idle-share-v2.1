@@ -148,14 +148,20 @@ def _request_entries(user_id, status=None):
         params,
     ).fetchall()
     data = []
+    target_ids = sorted({row["target_item_id"] for row in rows})
+    item_names = {}
+    if target_ids:
+        placeholders = ",".join("?" for _ in target_ids)
+        query = (
+            "SELECT id, name FROM Item"
+            " WHERE id IN (%s)" % placeholders
+        )
+        for row in conn.execute(query, target_ids):
+            item_names[row["id"]] = row["name"]
     for row in rows:
-        item = conn.execute(
-            "SELECT name FROM Item WHERE id = ?",
-            (row["target_item_id"],),
-        ).fetchone()
         entry = serialize_request(row)
-        entry["target_item_name"] = (
-            item["name"] if item is not None else ""
+        entry["target_item_name"] = item_names.get(
+            row["target_item_id"], ""
         )
         data.append(entry)
     return data
