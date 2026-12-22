@@ -1,8 +1,26 @@
 # API 契约
 
-本文档为 3 份 P0 SRS 的全部功能需求（共 15 条 FR）对应的 HTTP API 契约。所有接口返回 JSON；分页统一使用 query 参数 `page`（默认 1）与 `per_page`（默认 20，最大 100）。
+本文档为 3 份 P0 SRS 的全部功能需求（共 15 条 FR）对应的 HTTP API 契约；另含已实现的账户认证接口（模块 5，`docs/requirements/05-me.md`）。所有接口返回 JSON；分页统一使用 query 参数 `page`（默认 1）与 `per_page`（默认 20，最大 100）。
 
 基础路径：`/api`。错误响应统一为 `{ "error": { "code": "...", "message": "..." } }`。
+
+## 0. 账户认证模块端点（实现扩展）
+
+### A1: POST /api/auth/register
+
+- **方法**：POST
+- **路径**：`/api/auth/register`
+- **请求参数/请求体**：JSON body，`username`（字符串，必填）、`email`（字符串，必填）、`password`（字符串，必填）
+- **成功响应**：`201 Created`，JSON：`{ "token": "...", "user": {...} }`；`user` 为 `{ id, username, email, display_name, bio, created_at }`，不含 `password`。
+- **错误码**：400（参数无效）、409（username 或 email 已存在）
+
+### A2: POST /api/auth/login
+
+- **方法**：POST
+- **路径**：`/api/auth/login`
+- **请求参数/请求体**：JSON body，`username`（字符串，必填）、`password`（字符串，必填）
+- **成功响应**：`200 OK`，JSON：`{ "token": "...", "user": {...} }`（`user` 不含 `password`）。
+- **错误码**：400（参数无效）、401（用户名或密码错误）
 
 ## 1. 物品模块端点
 
@@ -222,24 +240,38 @@
 - `404` 资源不存在或已删除。
 - `409` 状态冲突（非法状态迁移、重复待处理请求）。
 
-## 5. 页面路由
+## 6. 页面路由
 
 本节定义 Web 应用（Flask + Jinja2 服务端渲染）的页面路由。页面路由返回 HTML，不属于 JSON API，不改变既有端点契约。
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/` | 首页物品列表（名称/分类/发布时间，链接详情） |
-| GET | `/items/<int:item_id>` | 物品详情（名称/描述/分类/图片/期望成交方式/发布时间） |
+| GET | `/` | 首页物品列表（名称/分类/发布时间，关键词/分类筛选，链接详情） |
+| GET | `/items/<int:item_id>` | 物品详情（名称/描述/分类/图片/期望成交方式/发布时间；不存在或已下架/已删除返回 404） |
 | GET | `/items/new` | 发布表单页 |
-| POST | `/items/new` | 复用物品创建逻辑，成功重定向到 `/items/<id>` |
+| POST | `/items/new` | 提交新物品，成功重定向到 `/items/<id>` |
 | GET | `/items/mine` | 我的物品列表（仅当前用户发布的物品，含编辑/下架/删除入口） |
 | GET | `/items/<int:item_id>/edit` | 编辑表单页（仅所有者且物品状态为正常） |
 | POST | `/items/<int:item_id>/edit` | 更新已所有者的物品字段（name/category/trade_method/description），成功重定向到 `/items/<id>` |
 | POST | `/items/<int:item_id>/archive` | 下架已所有者的物品，重定向到 `/items/mine` |
 | POST | `/items/<int:item_id>/delete` | 删除已所有者的物品，重定向到 `/items/mine` |
+| POST | `/items/<int:item_id>/request` | 针对该物品发起请求（需合法 request_type/trade_method；失败时回退到物品详情页并显示错误信息） |
 | GET | `/login` | 登录表单页 |
+| POST | `/login` | 提交登录（form：username/password），成功重定向到 `/` |
 | GET | `/register` | 注册表单页 |
-| GET | `/requests` | 请求列表（含状态） |
-| GET | `/trades` | 交易/订单列表（含状态流转） |
+| POST | `/register` | 提交注册（form：username/email/password），成功重定向到 `/` |
+| GET | `/requests` | 请求列表（当前用户相关请求，支持 status 过滤） |
+| POST | `/requests/<int:request_id>/respond` | 响应请求（form respond=accept|reject），成功重定向到 `/requests` |
+| POST | `/requests/<int:request_id>/cancel` | 取消请求，成功重定向到 `/requests` |
+| GET | `/trades` | 交易/订单列表（当前用户相关，支持 status 过滤） |
+| GET | `/trades/<int:trade_id>` | 交易详情（状态流转、双方信息、完成/取消/评价入口） |
+| POST | `/trades/<int:trade_id>/complete` | 确认完成，成功重定向到 `/trades` |
+| POST | `/trades/<int:trade_id>/cancel` | 取消交易，成功重定向到 `/trades` |
+| POST | `/trades/<int:trade_id>/review` | 提交对已完成交易的评价（form：rating/comment） |
+| GET | `/me` | 个人中心（当前用户资料与聚合 summary） |
+| POST | `/me` | 更新资料（form：display_name/bio），成功重定向到 `/me` |
+| GET | `/notifications` | 当前用户站内消息列表 |
+| POST | `/notifications/<int:nid>/read` | 标记通知已读 |
+| POST | `/notifications/<int:nid>/reply` | 回复通知（form：content） |
 
-页面对未登录用户开放；写操作本轮不强制鉴权拦截。编辑/下架/删除按当前用户校验所有权（非所有者返回页面错误“Not the item owner”）；已下架物品不可编辑，重复下架返回错误。
+访问控制：页面对未登录用户开放；未提供 token 时身份回退为 guest 用户（`get_guest_user_id`），列表/详情页展示 guest 身份的数据。编辑/下架/删除按当前用户校验所有权（非所有者返回页面错误"Not the item owner"）；请求响应/交易完成/取消/评价按参与资格校验（非参与者返回错误信息）。编辑仅允许状态为"正常"的物品。

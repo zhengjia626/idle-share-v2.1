@@ -12,9 +12,10 @@
 | ItemImage | id | 物品图片 |
 | ExchangeRequest | id | 交换/成交请求 |
 | Trade | id | 交易订单 |
+| Notification | id | 站内消息 |
 | Review | id | 交易评价 |
 
-共 7 个实体（满足至少 5 个的要求）。
+共 8 个实体（满足至少 5 个的要求）。
 
 ## 2. 实体定义
 
@@ -25,9 +26,13 @@
 | id | INTEGER | 主键，自增 |
 | username | VARCHAR(64) | NOT NULL，唯一 |
 | email | VARCHAR(255) | NOT NULL，唯一 |
+| display_name | VARCHAR(64) | NULL |
+| bio | VARCHAR(255) | NULL |
 | created_at | TIMESTAMP | NOT NULL，默认当前时间 |
 
 外键：无。
+
+说明：`display_name`/`bio` 是对已有数据库的补齐迁移（`ALTER TABLE User ADD COLUMN ...`，见 `app/db.py` 的 `_ensure_user_profile_columns`）。
 
 ### 2.2 Category
 

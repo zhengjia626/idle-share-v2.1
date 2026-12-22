@@ -37,4 +37,4 @@
 
 ## 4-6 增量模块（消息通知 / 个人中心与评价）
 
-模块 4（站内消息通知）、5（个人中心与账户）、6（评价与信任）的需求文档分别落在 `docs/requirements/04-notifications.md`、`05-me.md`、`06-reviews.md`，端点契约见 `docs/design/02-api-contract.md` 第 4 节（E17–E25）。测试覆盖：通知列表/已读/回复（`tests/test_notifications.py`）、个人资料更新与聚合视图（`tests/test_me.py`）、评价创建/列表/信任度（`tests/test_reviews.py`）、请求与交易页面状态筛选（`tests/test_list_page_access.py`）。
+模块 4（站内消息通知）、5（个人中心与账户）、6（评价与信任）的需求文档分别落在 `docs/requirements/04-notifications.md`、`05-me.md`、`06-reviews.md`，端点契约见 `docs/design/02-api-contract.md` 第 4 节（E17–E26）。测试覆盖：通知列表/已读/回复（`tests/test_notifications.py`）、个人资料更新与聚合视图（`tests/test_me.py`）、评价创建/列表/信任度（`tests/test_reviews.py`）、请求与交易页面状态筛选（`tests/test_list_page_access.py`）。
