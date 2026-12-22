@@ -232,18 +232,15 @@ def index():
     data, total = query_items(
         conn, category=category, keyword=q, page=page, per_page=per_page
     )
+    cat_names = {
+        row["id"]: row["name"]
+        for row in conn.execute("SELECT id, name FROM Category")
+    }
     items = []
     for item in data:
-        cat = conn.execute(
-            "SELECT name FROM Category WHERE id = ?",
-            (item["category_id"],),
-        ).fetchone()
-        item["category_name"] = cat["name"] if cat is not None else ""
+        item["category_name"] = cat_names.get(item["category_id"], "")
         items.append(item)
-    cat_rows = conn.execute(
-        "SELECT name FROM Category ORDER BY name"
-    ).fetchall()
-    categories = [row["name"] for row in cat_rows]
+    categories = sorted(cat_names.values())
     pagination = build_pagination(request.args, total, per_page, page)
     return render_template(
         "index.html",

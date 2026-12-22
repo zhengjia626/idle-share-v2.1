@@ -96,6 +96,33 @@ def create_item():
     return jsonify(serialize_item(conn, item)), 201
 
 
+def serialize_items(conn, rows):
+    """Serialize many item rows in bulk (no per-row queries)."""
+    if not rows:
+        return []
+    cat_names = {
+        row["id"]: row["name"]
+        for row in conn.execute("SELECT id, name FROM Category")
+    }
+    images_by_item = {}
+    ids = [row["id"] for row in rows]
+    placeholders = ",".join("?" for _ in ids)
+    query = (
+        "SELECT item_id, url FROM ItemImage"
+        " WHERE item_id IN (%s) ORDER BY item_id, id" % placeholders
+    )
+    for row in conn.execute(query, ids):
+        images_by_item.setdefault(row["item_id"], []).append(row["url"])
+    result = []
+    for row in rows:
+        entry = row_to_dict(row)
+        if row["category_id"] in cat_names:
+            entry["category"] = cat_names[row["category_id"]]
+        entry["images"] = images_by_item.get(row["id"], [])
+        result.append(entry)
+    return result
+
+
 def query_items(conn, category=None, keyword=None,
                 page=1, per_page=20):
     clauses = ["status = '正常'"]
@@ -126,7 +153,7 @@ def query_items(conn, category=None, keyword=None,
             + " LIMIT ? OFFSET ?",
             params + [per_page, (page - 1) * per_page],
         ).fetchall()
-    data = [serialize_item(conn, row) for row in rows]
+    data = serialize_items(conn, rows)
     return data, total
 
 

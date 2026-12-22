@@ -1,3 +1,8 @@
+from unittest import mock
+
+import app.web as web_module
+
+
 def register_user(client, username="alice"):
     resp = client.post("/api/auth/register", json={
         "username": username,
@@ -79,3 +84,31 @@ def test_no_results(app, client):
     assert resp.status_code == 200
     data = resp.data.decode()
     assert "暂无匹配物品" in data
+
+
+def test_home_has_no_per_item_category_queries(app, client):
+    setup_items(app, client)
+    log = []
+    real_get_db = web_module.get_db
+
+    class SpyConnection:
+        def __init__(self, conn):
+            self._conn = conn
+
+        def execute(self, sql, *args, **kwargs):
+            if "FROM Category" in sql:
+                log.append(sql)
+            return self._conn.execute(sql, *args, **kwargs)
+
+        def __getattr__(self, name):
+            return getattr(self._conn, name)
+
+    def fake_get_db():
+        return SpyConnection(real_get_db())
+
+    with mock.patch.object(web_module, "get_db", fake_get_db):
+        resp = client.get("/")
+    assert resp.status_code == 200
+    # No per-row category lookups; only batched queries are allowed.
+    assert all("WHERE id = ?" not in sql for sql in log)
+    assert len(log) >= 1
