@@ -47,7 +47,7 @@ Claude 独立完成全流程，无需派单或审批：
 ## 4. 技术约定
 
 - 技术栈：由设计阶段确定并写入 `docs/design/`，确定前不要假设。
-- Python 解释器：使用仓库内 `.venv/bin/python`（创建后固定绝对路径），禁止系统 `python3`（缺依赖、版本不一致）。
+- Python 解释器：使用仓库内 `.venv/bin/python`（创建后固定绝对路径），禁止系统 `python3`（缺依赖、版本不一致）。当前要求 Python 3.12+（见 `docs/design/11-tech-stack-evaluation.md`）。
 - CI：`.github/workflows/ci.yml`（push / PR 触发，flake8 + pytest）。
 
 ## 5. 验收口径（每轮提交前自检）
