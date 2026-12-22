@@ -177,6 +177,7 @@ def test_reply_creates_notification(app, client):
         "/api/notifications", headers=auth_header(token_a)
     )
     nid = list_resp.get_json()["data"][0]["id"]
+    original = list_resp.get_json()["data"][0]
     resp = client.post(
         "/api/notifications/%d/reply" % nid,
         json={"content": "收到"},
@@ -189,6 +190,7 @@ def test_reply_creates_notification(app, client):
     body = list_resp.get_json()
     assert body["total"] == 1
     assert body["data"][0]["event_type"] == "reply"
+    assert body["data"][0]["recipient_id"] == original["actor_id"]
 
 
 def test_notification_failure_does_not_break_request_flow(
@@ -216,3 +218,73 @@ def test_notification_failure_does_not_break_request_flow(
     resp = client.get("/api/trades", headers=auth_header(token_a))
     body = resp.get_json()
     assert body["total"] >= 1
+
+
+def test_non_recipient_cannot_mark_read(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    item_id = create_item(client, token_a)
+    create_request(client, token_b, item_id)
+    list_resp = client.get(
+        "/api/notifications", headers=auth_header(token_a)
+    )
+    body = list_resp.get_json()
+    assert body["total"] == 1
+    nid = body["data"][0]["id"]
+    resp = client.patch(
+        "/api/notifications/%d/read" % nid,
+        headers=auth_header(token_b),
+    )
+    assert resp.status_code == 403
+    list_resp = client.get(
+        "/api/notifications", headers=auth_header(token_a)
+    )
+    body = list_resp.get_json()
+    assert body["data"][0]["is_read"] == 0
+
+
+def test_mark_notification_read_idempotent(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    item_id = create_item(client, token_a)
+    create_request(client, token_b, item_id)
+    list_resp = client.get(
+        "/api/notifications", headers=auth_header(token_a)
+    )
+    nid = list_resp.get_json()["data"][0]["id"]
+    first = client.patch(
+        "/api/notifications/%d/read" % nid,
+        headers=auth_header(token_a),
+    )
+    assert first.status_code == 200
+    assert first.get_json()["is_read"] == 1
+    second = client.patch(
+        "/api/notifications/%d/read" % nid,
+        headers=auth_header(token_a),
+    )
+    assert second.status_code == 200
+    assert second.get_json()["is_read"] == 1
+
+
+def test_notification_list_ordering_and_total(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    item_id = create_item(client, token_a)
+    request_id = create_request(client, token_b, item_id)
+    resp = client.post(
+        "/api/requests/%d/cancel" % request_id,
+        headers=auth_header(token_b),
+    )
+    assert resp.status_code == 200
+    create_request(client, token_b, item_id)
+    list_resp = client.get(
+        "/api/notifications", headers=auth_header(token_a)
+    )
+    body = list_resp.get_json()
+    assert body["total"] == 3
+    assert len(body["data"]) == body["total"]
+    keys = [(n["created_at"], n["id"]) for n in body["data"]]
+    assert keys == sorted(keys, reverse=True)

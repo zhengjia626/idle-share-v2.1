@@ -174,3 +174,109 @@ def test_user_reviews_and_trust(app, client):
     body = resp.get_json()
     assert body["avg_rating"] is None
     assert body["review_count"] == 0
+
+
+def test_create_review_rating_not_integer(app, client):
+    token_owner, user_owner, token_requester, user_requester, trade_id = \
+        setup_trade(app, client, completed=True)
+    resp = client.post(
+        "/api/trades/%d/reviews" % trade_id,
+        json={"rating": "5"},
+        headers=auth_header(token_requester),
+    )
+    assert resp.status_code == 422
+    resp = client.post(
+        "/api/trades/%d/reviews" % trade_id,
+        json={"rating": 4.5},
+        headers=auth_header(token_requester),
+    )
+    assert resp.status_code == 422
+
+
+def test_create_review_trade_not_completed_does_not_save(
+    app, client
+):
+    token_owner, user_owner, token_requester, user_requester, trade_id = \
+        setup_trade(app, client, completed=False)
+    resp = client.post(
+        "/api/trades/%d/reviews" % trade_id,
+        json={"rating": 5},
+        headers=auth_header(token_requester),
+    )
+    assert resp.status_code == 409
+    resp = client.get("/api/users/%d/reviews" % user_owner["id"])
+    assert resp.get_json()["total"] == 0
+
+
+def test_create_review_self_rejected(app, client):
+    token_a, user_a = register_user(client, "alice")
+    add_category(app)
+    item_id = create_item(client, token_a)
+    request_id = create_request(client, token_a, item_id)
+    resp = client.post(
+        "/api/requests/%d/respond" % request_id,
+        json={"respond": "accept"},
+        headers=auth_header(token_a),
+    )
+    assert resp.status_code == 200
+    resp = client.get("/api/trades", headers=auth_header(token_a))
+    trade_id = resp.get_json()["data"][0]["id"]
+    resp = client.patch(
+        "/api/trades/%d" % trade_id,
+        json={"action": "accept"},
+        headers=auth_header(token_a),
+    )
+    assert resp.status_code == 200
+    resp = client.post(
+        "/api/trades/%d/complete" % trade_id,
+        headers=auth_header(token_a),
+    )
+    assert resp.status_code == 200
+    resp = client.post(
+        "/api/trades/%d/reviews" % trade_id,
+        json={"rating": 5},
+        headers=auth_header(token_a),
+    )
+    assert resp.status_code == 400
+
+
+def test_trust_average_with_multiple_reviews(app, client):
+    token_a, user_a = register_user(client, "alice")
+    token_b, user_b = register_user(client, "bob")
+    add_category(app)
+    trade_ids = []
+    for _ in range(2):
+        item_id = create_item(client, token_a)
+        request_id = create_request(client, token_b, item_id)
+        resp = client.post(
+            "/api/requests/%d/respond" % request_id,
+            json={"respond": "accept"},
+            headers=auth_header(token_a),
+        )
+        assert resp.status_code == 200
+        resp = client.get("/api/trades", headers=auth_header(token_a))
+        trade_id = resp.get_json()["data"][0]["id"]
+        resp = client.patch(
+            "/api/trades/%d" % trade_id,
+            json={"action": "accept"},
+            headers=auth_header(token_a),
+        )
+        assert resp.status_code == 200
+        resp = client.post(
+            "/api/trades/%d/complete" % trade_id,
+            headers=auth_header(token_a),
+        )
+        assert resp.status_code == 200
+        trade_ids.append(trade_id)
+    for trade_id, rating in zip(trade_ids, (5, 4)):
+        resp = client.post(
+            "/api/trades/%d/reviews" % trade_id,
+            json={"rating": rating},
+            headers=auth_header(token_b),
+        )
+        assert resp.status_code == 201
+    resp = client.get("/api/users/%d/trust" % user_a["id"])
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert body["avg_rating"] == 4.5
+    assert body["review_count"] == 2

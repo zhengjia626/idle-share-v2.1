@@ -178,6 +178,10 @@ def update_trade(trade_id):
         raise APIError(400, "Invalid action")
     conn = get_db()
     row = fetch_trade_for_user(conn, trade_id)
+    if action == "cancel" and row["status"] == "已接受":
+        # 已接受 -> 已取消 复用取消逻辑（含通知）
+        row = cancel_trade_for_user(trade_id)
+        return jsonify(serialize_trade(row))
     if row["status"] != "待处理":
         raise APIError(409, "Invalid state transition")
     if action == "accept":
@@ -197,7 +201,7 @@ def update_trade(trade_id):
 @token_required
 def complete_trade(trade_id):
     conn = get_db()
-    row = fetch_trade_for_user(conn, trade_id)
+    fetch_trade_for_user(conn, trade_id)
     row = complete_trade_for_user(trade_id)
     return jsonify(serialize_trade(row))
 
@@ -206,7 +210,7 @@ def complete_trade(trade_id):
 @token_required
 def cancel_trade(trade_id):
     conn = get_db()
-    row = fetch_trade_for_user(conn, trade_id)
+    fetch_trade_for_user(conn, trade_id)
     row = cancel_trade_for_user(trade_id)
     return jsonify(serialize_trade(row))
 

@@ -117,3 +117,89 @@ def test_me_page_returns_200(client):
     token = register_user(client, "alice")
     resp = client.get("/me", headers=auth_header(token))
     assert resp.status_code == 200
+
+
+def test_patch_me_display_name_too_long(client):
+    token = register_user(client, "alice")
+    resp = client.patch(
+        "/api/me",
+        json={"display_name": "x" * 65},
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 422
+
+
+def test_patch_me_bio_too_long(client):
+    token = register_user(client, "alice")
+    resp = client.patch(
+        "/api/me",
+        json={"bio": "y" * 256},
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 422
+
+
+def test_patch_me_display_name_invalid_type(client):
+    token = register_user(client, "alice")
+    resp = client.patch(
+        "/api/me",
+        json={"display_name": 123},
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 422
+
+
+def test_patch_me_bio_invalid_type(client):
+    token = register_user(client, "alice")
+    resp = client.patch(
+        "/api/me",
+        json={"bio": True},
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 422
+
+
+def test_summary_matches_list_interfaces(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    create_item(client, token_a)
+    item_b = create_item(client, token_b)
+    request_id = create_request(client, token_a, item_b)
+    resp = client.post(
+        "/api/requests/%d/respond" % request_id,
+        json={"respond": "accept"},
+        headers=auth_header(token_b),
+    )
+    assert resp.status_code == 200
+    resp = client.get("/api/me/summary", headers=auth_header(token_a))
+    summary = resp.get_json()
+    resp = client.get("/api/me", headers=auth_header(token_a))
+    alice_id = resp.get_json()["id"]
+    resp = client.get("/api/items", headers=auth_header(token_a))
+    items = resp.get_json()["data"]
+    assert summary["items"] == [
+        i for i in items if i["seller_id"] == alice_id
+    ]
+    resp = client.get("/api/requests", headers=auth_header(token_a))
+    requests = resp.get_json()["data"]
+    assert summary["requests"] == [
+        r for r in requests if r["from_user_id"] == alice_id
+    ]
+    resp = client.get("/api/trades", headers=auth_header(token_a))
+    trades = resp.get_json()["data"]
+    with app.app_context():
+        from app.db import get_db
+
+        conn = get_db()
+        rows = conn.execute(
+            "SELECT t.id FROM Trade t"
+            " JOIN ExchangeRequest r ON r.id = t.request_id"
+            " JOIN Item i ON i.id = r.target_item_id"
+            " WHERE r.from_user_id = ? OR i.seller_id = ?",
+            (alice_id, alice_id),
+        ).fetchall()
+    alice_trade_ids = set(r["id"] for r in rows)
+    assert summary["trades"] == [
+        t for t in trades if t["id"] in alice_trade_ids
+    ]

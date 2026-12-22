@@ -303,3 +303,67 @@ def test_list_trades_status_filter(app, client):
     )
     assert resp.status_code == 200
     assert resp.get_json()["total"] == 0
+
+
+def test_update_trade_cancel_from_accepted(app, client):
+    token_owner, _, _ = setup_accepted_request(app, client)
+    resp = client.patch(
+        "/api/trades/1",
+        json={"action": "accept"},
+        headers=auth_header(token_owner),
+    )
+    assert resp.status_code == 200
+    assert resp.get_json()["status"] == "已接受"
+    resp = client.patch(
+        "/api/trades/1",
+        json={"action": "cancel"},
+        headers=auth_header(token_owner),
+    )
+    assert resp.status_code == 200
+    assert resp.get_json()["status"] == "已取消"
+    resp = client.patch(
+        "/api/trades/1",
+        json={"action": "cancel"},
+        headers=auth_header(token_owner),
+    )
+    assert resp.status_code == 409
+
+
+def test_non_participant_cannot_complete_or_cancel(app, client):
+    token_owner, _, _ = setup_accepted_request(app, client)
+    token_other = register_user(client, "carol")
+    resp = client.post(
+        "/api/trades/1/complete", headers=auth_header(token_other)
+    )
+    assert resp.status_code == 401
+    resp = client.post(
+        "/api/trades/1/cancel", headers=auth_header(token_other)
+    )
+    assert resp.status_code == 401
+    resp = client.get(
+        "/api/trades/1/transitions", headers=auth_header(token_other)
+    )
+    assert resp.status_code == 401
+
+
+def test_update_trade_cancel_from_accepted_notifies_request_owner(app, client):
+    token_owner, token_requester, _ = setup_accepted_request(app, client)
+    resp = client.patch(
+        "/api/trades/1",
+        json={"action": "accept"},
+        headers=auth_header(token_owner),
+    )
+    assert resp.status_code == 200
+    resp = client.patch(
+        "/api/trades/1",
+        json={"action": "cancel"},
+        headers=auth_header(token_owner),
+    )
+    assert resp.status_code == 200
+    resp = client.get(
+        "/api/notifications", headers=auth_header(token_requester)
+    )
+    body = resp.get_json()
+    notifs = body["data"]
+    cancelled = [n for n in notifs if n["event_type"] == "trade_cancelled"]
+    assert len(cancelled) == 1
