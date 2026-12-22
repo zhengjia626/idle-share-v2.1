@@ -16,10 +16,16 @@
 ├── CLAUDE.md              # 本文件
 ├── README.md              # 项目说明
 ├── .gitignore
+├── .github/workflows/ci.yml  # CI（flake8 + pytest）
+├── app.py                 # 启动入口（跨机绑定 / Basic Auth 配置）
+├── requirements.txt
+├── app/                   # 应用代码（Flask 蓝图：auth / items / requests / trades / notifications / me / reviews / web）
+├── templates/             # Jinja2 模板
+├── static/                # 静态资源
+├── scripts/               # 端到端冒烟脚本
 ├── docs/
 │   ├── requirements/      # 需求文档（SRS / 用户故事 / 验收标准）
 │   └── design/            # 设计文档（ADR / API 契约 / 数据模型）
-├── app/                   # 应用代码（结构由设计阶段确定）
 └── tests/                 # 测试
 ```
 
@@ -42,7 +48,7 @@ Claude 独立完成全流程，无需派单或审批：
 
 - 技术栈：由设计阶段确定并写入 `docs/design/`，确定前不要假设。
 - Python 解释器：使用仓库内 `.venv/bin/python`（创建后固定绝对路径），禁止系统 `python3`（缺依赖、版本不一致）。
-- CI：`.github/workflows/ci.yml`，后续按实际技术栈补齐。
+- CI：`.github/workflows/ci.yml`（push / PR 触发，flake8 + pytest）。
 
 ## 5. 验收口径（每轮提交前自检）
 
@@ -53,5 +59,5 @@ Claude 独立完成全流程，无需派单或审批：
 
 ## 6. 当前状态
 
-- 阶段：初始化，需求与设计待梳理。
-- 下一步：从 `docs/requirements/` 开始，梳理闲置物品分享平台的核心需求。
+- 阶段：需求与设计已落盘（docs/requirements、docs/design），核心功能（物品发布/浏览/管理、交换与成交请求、交易状态流转、站内通知、个人中心、评价与信任）已实现，测试与冒烟全绿。
+- 下一步：持续迭代——按需补充缺口、性能优化与多实例部署演进。

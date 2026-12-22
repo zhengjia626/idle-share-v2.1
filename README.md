@@ -17,6 +17,7 @@
 - `docs/design/` — 设计文档与 ADR
 - `app/` — 应用代码（Flask 应用：auth / items / requests / trades / notifications / me / reviews / web）
 - `templates/` — Jinja2 模板
+- `static/` — 静态资源
 - `tests/` — 测试（pytest；`scripts/smoke_e2e.py` 为端到端冒烟）
 
 ## 旧项目
@@ -48,6 +49,6 @@ idle-share-secret
 
 ## 一键验收
 
-- `.venv/bin/python -m pytest -q` → 136 passed
+- `.venv/bin/python -m pytest -q` → 151 passed
 - `.venv/bin/flake8 app tests scripts` → 零报错
 - `.venv/bin/python scripts/smoke_e2e.py` → SMOKE PASSED (8 checks)
