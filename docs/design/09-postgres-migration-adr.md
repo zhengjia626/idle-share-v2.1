@@ -29,6 +29,17 @@
 - 代码层：当前全量使用标准 SQL（`conn.execute` + 参数绑定），
   迁移时无需改动业务逻辑；仅 db 层连接与 schema 初始化需要适配。
 
+## 实施进展（设计阶段已定，连接层代码已就位）
+
+- `app/db.py` 已支持 `DATABASE` 为 `postgres://`/`postgresql://` DSN：
+  - `get_db()` 用 psycopg2（`cursor_factory=DictCursor`）连接，并以 `PgDbProxy`
+    适配为应用代码使用的 `conn.execute()/executescript()/commit()` API；
+  - `init_db` 对 PG 走 `_init_db_postgres`：schema 经 `_pg_schema()` 处理
+    （`"User"` 表名加引号）；缺失的 `display_name`/`bio` 列通过
+    information_schema 检查后 ALTER 添加。
+- `requirements.txt` 已加入 `psycopg2-binary==2.9.12`。
+- 数据搬家脚本（SQLite → PostgreSQL）与真实 PG 环境的验证仍待后续。
+
 ## 备选方案
 
 | 备选 | 决策与理由 |

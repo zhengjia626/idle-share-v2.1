@@ -96,10 +96,74 @@ def _ensure_user_profile_columns(connection):
         )
 
 
-def init_db(connection):
-    connection.executescript(SCHEMA)
-    _ensure_user_profile_columns(connection)
+def is_postgres_database(database):
+    return isinstance(database, str) and database.startswith(
+        ("postgres://", "postgresql://")
+    )
+
+
+class PgDbProxy:
+    """Adapt a psycopg2 connection to the sqlite3 connection API.
+
+    The application only uses ``execute`` (with fetchone/fetchall
+    result cursors), ``executescript`` and ``commit``; psycopg2
+    connections need an explicit cursor for ``execute``.
+    """
+
+    def __init__(self, connection):
+        self._connection = connection
+
+    def execute(self, sql, params=()):
+        cursor = self._connection.cursor()
+        cursor.execute(sql, params)
+        return cursor
+
+    def executescript(self, script):
+        cursor = self._connection.cursor()
+        for statement in script.split(";"):
+            if statement.strip():
+                cursor.execute(statement)
+        cursor.close()
+
+    def commit(self):
+        self._connection.commit()
+
+    def __getattr__(self, name):
+        return getattr(self._connection, name)
+
+
+def _pg_schema():
+    return SCHEMA.replace(
+        "CREATE TABLE IF NOT EXISTS User",
+        'CREATE TABLE IF NOT EXISTS "User"',
+    )
+
+
+def _init_db_postgres(connection):
+    connection.executescript(_pg_schema())
+    rows = connection.execute(
+        "SELECT column_name FROM information_schema.columns"
+        " WHERE table_name = 'User'"
+    ).fetchall()
+    names = {row["column_name"] for row in rows}
+    if "display_name" not in names:
+        connection.execute(
+            'ALTER TABLE "User" ADD COLUMN display_name VARCHAR(64)'
+        )
+    if "bio" not in names:
+        connection.execute(
+            'ALTER TABLE "User" ADD COLUMN bio VARCHAR(255)'
+        )
     connection.commit()
+
+
+def init_db(connection):
+    if isinstance(connection, PgDbProxy):
+        _init_db_postgres(connection)
+    else:
+        connection.executescript(SCHEMA)
+        _ensure_user_profile_columns(connection)
+        connection.commit()
 
 
 def get_db():
@@ -109,6 +173,12 @@ def get_db():
             connection = current_app.config.setdefault(
                 "_db_conn", sqlite3.connect(":memory:")
             )
+        elif is_postgres_database(database):
+            import psycopg2
+            from psycopg2.extras import DictCursor
+
+            raw = psycopg2.connect(database, cursor_factory=DictCursor)
+            connection = PgDbProxy(raw)
         else:
             connection = sqlite3.connect(database)
         connection.row_factory = sqlite3.Row
