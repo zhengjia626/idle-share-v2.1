@@ -123,10 +123,26 @@ def list_user_reviews(user_id):
         " ORDER BY created_at DESC, id DESC",
         (user_id,),
     ).fetchall()
+    reviewer_ids = sorted({row["reviewer_id"] for row in rows})
+    display_names = {}
+    if reviewer_ids:
+        placeholders = ",".join("?" for _ in reviewer_ids)
+        user_rows = conn.execute(
+            "SELECT id, display_name, username FROM User"
+            " WHERE id IN (%s)" % placeholders,
+            reviewer_ids,
+        ).fetchall()
+        for row in user_rows:
+            display_names[row["id"]] = (
+                row["display_name"]
+                if row["display_name"] is not None
+                else row["username"]
+            )
     data = []
     for row in rows:
-        reviewer_name = user_display_name(conn, row["reviewer_id"])
-        data.append(list_review_summary(row, reviewer_name))
+        data.append(list_review_summary(
+            row, display_names.get(row["reviewer_id"])
+        ))
     return jsonify({"data": data, "total": len(data)})
 
 

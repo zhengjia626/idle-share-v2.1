@@ -3,7 +3,7 @@ from flask import Blueprint, g, jsonify
 from .auth import token_required
 from .db import get_db
 from .errors import APIError
-from .items import serialize_item
+from .items import serialize_items
 from .requests import serialize_request
 from .trade import serialize_trade
 from .utils import json_body, row_to_dict
@@ -67,7 +67,7 @@ def get_me_summary(conn, user_id):
         " ORDER BY created_at DESC, id DESC",
         (user_id,),
     ).fetchall()
-    item_data = [serialize_item(conn, row) for row in items]
+    item_data = serialize_items(conn, items)
     requests = conn.execute(
         "SELECT * FROM ExchangeRequest WHERE from_user_id = ?"
         " ORDER BY created_at DESC, id DESC",
