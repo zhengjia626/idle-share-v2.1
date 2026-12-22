@@ -17,4 +17,4 @@
 
 - `app/me.py` 导入 `serialize_items` 替代逐行 `serialize_item`。
 - `app/reviews.py` `list_user_reviews` 批量加载 reviewer 显示名。
-- 回归测试：`tests/test_batched_serializers.py`。
+- 回归测试：`tests/test_batched_serializers.py`（me summary 与用户评价列表均无逐行查询）。
