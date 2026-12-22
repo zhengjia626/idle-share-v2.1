@@ -6,6 +6,11 @@
 
 功能已覆盖：物品发布/浏览/管理（编辑、下架、删除）、交换与成交请求、交易状态流转、站内通知、个人中心、评价与信任；提供 Web 页面与 `/api` JSON 接口。
 
+数据存储默认 SQLite，可通过 `DATABASE` 配置指向 PostgreSQL DSN
+（`postgresql://` / `postgres://`），并可用
+`scripts/migrate_sqlite_to_postgres.py` 完成 SQLite → PostgreSQL 数据搬家。
+CI 含 `postgres-e2e` job，用 `scripts/pg_e2e_smoke.py` 走完整搬家与 PG 后端冒烟。
+
 ## 工作方式
 
 本项目由 Claude 自主推进：需求 → 设计 → 实现 → 验证 → 提交。
@@ -49,6 +54,6 @@ idle-share-secret
 
 ## 一键验收
 
-- `.venv/bin/python -m pytest -q` → 151 passed
+- `.venv/bin/python -m pytest -q` → 166 passed
 - `.venv/bin/flake8 app tests scripts` → 零报错
 - `.venv/bin/python scripts/smoke_e2e.py` → SMOKE PASSED (8 checks)

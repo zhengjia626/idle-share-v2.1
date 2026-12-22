@@ -3,8 +3,9 @@
 Usage: python scripts/migrate_sqlite_to_postgres.py <source.db> <postgres-dsn>
 
 The target PostgreSQL database must already exist. The schema is created
-from app.db._pg_schema(); data is copied table by table in primary key
-order (rowid order for SQLite).
+via app.db.init_db (including the User display_name/bio columns);
+data is copied table by table in primary key order (rowid order for
+SQLite).
 """
 import sys
 
@@ -14,7 +15,7 @@ from psycopg2.extras import DictCursor
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0] + "/..")
 
-from app.db import _pg_schema  # noqa: E402
+from app.db import init_db, PgDbProxy  # noqa: E402
 
 
 TABLES = [
@@ -38,12 +39,7 @@ def table_columns(conn, table):
 
 
 def create_schema(connection):
-    cursor = connection.cursor()
-    for statement in _pg_schema().split(";"):
-        if statement.strip():
-            cursor.execute(statement)
-    cursor.close()
-    connection.commit()
+    init_db(PgDbProxy(connection))
 
 
 def migrate_table(source, target, table, columns):

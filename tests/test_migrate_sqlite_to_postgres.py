@@ -64,3 +64,40 @@ def test_pg_schema_quotes_user_table():
         assert 'CREATE TABLE IF NOT EXISTS "User"' in statement or (
             'CREATE TABLE IF NOT EXISTS' in statement
         )
+
+
+class _FakeCursor:
+    def __init__(self, log):
+        self.log = log
+
+    def execute(self, sql, params=()):
+        self.log.append(sql)
+
+    def fetchall(self):
+        return []
+
+    def close(self):
+        pass
+
+
+class _FakeConnection:
+    def __init__(self):
+        self.log = []
+
+    def cursor(self):
+        return _FakeCursor(self.log)
+
+    def commit(self):
+        pass
+
+
+def test_create_schema_adds_user_profile_columns():
+    conn = _FakeConnection()
+    mig.create_schema(conn)
+    sql = "\n".join(conn.log)
+    assert 'CREATE TABLE IF NOT EXISTS "User"' in sql
+    assert (
+        'ALTER TABLE "User" ADD COLUMN display_name VARCHAR(64)'
+        in sql
+    )
+    assert 'ALTER TABLE "User" ADD COLUMN bio VARCHAR(255)' in sql

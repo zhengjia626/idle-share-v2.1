@@ -41,9 +41,16 @@
 - 数据搬家脚本 `scripts/migrate_sqlite_to_postgres.py` 已落盘（用法：
   `python scripts/migrate_sqlite_to_postgres.py <source.db> <postgres-dsn>`；
   目标库需已存在）。
+- `create_schema` 改为复用 `app.db.init_db`（经 `PgDbProxy` 适配），
+  目标 schema 会为 `"User"` 补充 `display_name`/`bio` 列
+  （信息_schema 检查后 ALTER），否则搬家时复制源 `User` 的
+  `display_name`/`bio` 列会因目标表缺列而失败。
 - 真实 PG 环境的验证：CI 已添加 PostgreSQL service（postgres:16），
   可用 DSN `postgresql://postgres:postgres@localhost:5432/idle_share_test`
   跑数据搬家脚本与 PG 后端冒烟。
+- CI 已新增 `postgres-e2e` job：通过 `scripts/pg_e2e_smoke.py` 走完整链路
+  （生成 SQLite 源库 → 运行搬家脚本 → 校验 PostgreSQL 中数据与列 →
+  以 PG DSN 启动应用并注册用户）。
 
 ## 备选方案
 
