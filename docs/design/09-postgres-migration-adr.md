@@ -40,7 +40,10 @@
 - `requirements.txt` 已加入 `psycopg2-binary==2.9.12`。
 - 数据搬家脚本 `scripts/migrate_sqlite_to_postgres.py` 已落盘（用法：
   `python scripts/migrate_sqlite_to_postgres.py <source.db> <postgres-dsn>`；
-  目标库需已存在）。真实 PG 环境的验证仍待后续。
+  目标库需已存在）。
+- 真实 PG 环境的验证：CI 已添加 PostgreSQL service（postgres:16），
+  可用 DSN `postgresql://postgres:postgres@localhost:5432/idle_share_test`
+  跑数据搬家脚本与 PG 后端冒烟。
 
 ## 备选方案
 
@@ -54,4 +57,5 @@
 
 - 新增 PostgreSQL 驱动依赖（如 psycopg2-binary / pg8000）；
 - CI 需增加 PostgreSQL 服务（可选 job）或使用测试容器；
+- CI 已通过 `services:` 添加 postgres:16（见 `.github/workflows/ci.yml`）。
 - 现有 SQLite 测试路径保持不变（向后兼容，默认仍为 SQLite）。
