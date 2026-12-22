@@ -14,14 +14,14 @@
   不再为每行发起查询。
 - `query_items` 的列表结果改用 `serialize_items`（批量），单行接口
   （创建/详情等）继续使用 `serialize_item`（单行，N=1 无差异）。
-- Web 首页 index() 的逐项 category 查询同样改为一次批量加载。
+- Web 首页 index() 的逐项 category 查询同样消除（列表序列化结果已含 category 名称）。
 
 ## 影响
 
 - `app/items.py` 新增 `serialize_items`，`query_items` 使用它。
-- `app/web.py` index() 改为一次加载全部分类映射。
+- `app/web.py` index() 复用列表序列化结果中的 `category` 字段，仅为下拉选项查询一次分类。
 - 回归测试：首页/API 列表不再出现 `WHERE id = ?` 的逐行 category 查询
-  （见 `tests/test_home_search.py::test_home_queries_category_once`）。
+  （见 `tests/test_home_search.py::test_home_has_no_per_item_category_queries`）。
 
 ## 关联
 
