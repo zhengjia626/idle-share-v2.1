@@ -1,0 +1,66 @@
+import importlib.util
+import sqlite3
+from pathlib import Path
+
+import app.db as db_module
+
+_here = Path(__file__).parent
+_spec = importlib.util.spec_from_file_location(
+    "mig", _here.parent / "scripts" / "migrate_sqlite_to_postgres.py"
+)
+mig = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(mig)
+
+
+class FakeSource:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def execute(self, sql):
+        rows = self._rows
+
+        class C:
+            def fetchall(self):
+                return rows
+
+        return C()
+
+
+class FakeTarget:
+    def __init__(self):
+        self.calls = []
+
+    def execute(self, sql, params):
+        self.calls.append((sql, params))
+
+
+def test_table_columns_matches_schema():
+    conn = sqlite3.connect(":memory:")
+    schema = db_module.SCHEMA
+    conn.executescript(schema)
+    cols = mig.table_columns(conn, "Item")
+    assert cols == [
+        "id", "seller_id", "category_id", "name", "description",
+        "trade_method", "status", "created_at",
+    ]
+
+
+def test_migrate_table_builds_insert_with_row_values():
+    target = FakeTarget()
+    row = [1, 1, 1, "相机", None, None, None, None]
+    mig.migrate_table(FakeSource([row]), target, "Item", list(row))
+    assert len(target.calls) == 1
+    sql, params = target.calls[0]
+    assert 'INSERT INTO "Item"' in sql
+    assert params == row
+
+
+def test_pg_schema_quotes_user_table():
+    schema = db_module._pg_schema()
+    assert 'CREATE TABLE IF NOT EXISTS "User"' in schema
+    statements = [s for s in schema.split(";") if s.strip()]
+    assert statements
+    for statement in statements:
+        assert 'CREATE TABLE IF NOT EXISTS "User"' in statement or (
+            'CREATE TABLE IF NOT EXISTS' in statement
+        )
