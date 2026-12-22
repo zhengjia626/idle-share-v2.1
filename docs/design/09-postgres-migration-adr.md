@@ -38,7 +38,9 @@
     （`"User"` 表名加引号）；缺失的 `display_name`/`bio` 列通过
     information_schema 检查后 ALTER 添加。
 - `requirements.txt` 已加入 `psycopg2-binary==2.9.12`。
-- 数据搬家脚本（SQLite → PostgreSQL）与真实 PG 环境的验证仍待后续。
+- 数据搬家脚本 `scripts/migrate_sqlite_to_postgres.py` 已落盘（用法：
+  `python scripts/migrate_sqlite_to_postgres.py <source.db> <postgres-dsn>`；
+  目标库需已存在）。真实 PG 环境的验证仍待后续。
 
 ## 备选方案
 
