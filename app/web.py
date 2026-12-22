@@ -18,6 +18,7 @@ from .items import (
     insert_new_item,
     query_items,
     serialize_item,
+    serialize_items,
     update_item_fields,
 )
 from .requests import (
@@ -270,11 +271,7 @@ def item_detail(item_id):
     if row is None:
         abort(404)
     data = serialize_item(conn, row)
-    cat = conn.execute(
-        "SELECT name FROM Category WHERE id = ?",
-        (row["category_id"],),
-    ).fetchone()
-    data["category_name"] = cat["name"] if cat is not None else ""
+    data["category_name"] = data.get("category", "")
     return render_template("item_detail.html", item=data)
 
 
@@ -313,7 +310,7 @@ def _my_items_for(user_id):
         " ORDER BY created_at DESC, id DESC",
         (user_id,),
     ).fetchall()
-    return [serialize_item(conn, row) for row in rows]
+    return serialize_items(conn, rows)
 
 
 def _owned_item_row(item_id, user_id):
