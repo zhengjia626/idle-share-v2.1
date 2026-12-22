@@ -2,7 +2,7 @@
 
 本报告核对三个 SRS（物品发布与浏览 / 交换与成交请求 / 交易状态与订单）中的可量化验收标准，对照测试套件验证。
 
-测试套件：`.venv/bin/python -m pytest -q` → 159 passed；`.venv/bin/python -m flake8 app tests` → 无错误。
+测试套件：`.venv/bin/python -m pytest -q` → 160 passed；`.venv/bin/python -m flake8 app tests` → 无错误。
 
 ## 01 物品发布与浏览（docs/requirements/01-publish-browse.md）
 

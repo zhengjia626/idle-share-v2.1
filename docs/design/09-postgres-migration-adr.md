@@ -1,0 +1,44 @@
+# ADR: 多实例部署演进 —— SQLite 迁移 PostgreSQL
+
+## 背景
+
+当前架构（技术栈 ADR D2）使用 SQLite 文件存储，天然受单实例/单写者限制：
+- 同一 SQLite 文件被多个进程/实例同时打开时，写冲突与锁竞争会失败；
+- 多实例部署（多台机器/容器）无法共享同一份数据；
+- 并发写入场景（如请求/交易状态流转）需要更强的隔离。
+
+需求演进方向（CLAUDE.md「下一步」）明确包含多实例部署演进。
+
+## 决策
+
+- **D-PG：数据存储迁移至 PostgreSQL**（保留 Flask + Jinja2 技术栈不变）。
+- 迁移分阶段：
+  1. 新增可选 PostgreSQL 后端（`DATABASE` 可指向 PostgreSQL DSN），
+     代码层不感知存储后端（统一走 SQL 接口）。
+  2. 在 SQLite 与 PostgreSQL 之间做一次数据搬家（schema 兼容）。
+- 存量 SQLite 数据库通过迁移脚本（`scripts/migrate_sqlite_to_postgres.py`）导出。
+
+## 迁移要点（设计记录，实现后续）
+
+- schema：现有 DDL（`app/db.py` SCHEMA）基本兼容 PostgreSQL；
+  - `executescript` 语义差异：PostgreSQL 需使用 `executescript` 等价或 `executes` 循环；
+  - `PRAGMA table_info`（`_ensure_user_profile_columns`）需替换为
+    information_schema 查询。
+- 约束：Review.rating CHECK 1–5 在 PostgreSQL 用 `CHECK (rating BETWEEN 1 AND 5)`（DDL 已兼容）；
+  UNIQUE(trade_id, reviewer_id) 同样兼容。
+- 代码层：当前全量使用标准 SQL（`conn.execute` + 参数绑定），
+  迁移时无需改动业务逻辑；仅 db 层连接与 schema 初始化需要适配。
+
+## 备选方案
+
+| 备选 | 决策与理由 |
+| --- | --- |
+| 保持 SQLite 并用外部共享存储（如 LiteFS/Redis） | 单实例语义复杂，事务隔离差，不推荐 |
+| MySQL | 功能对齐度一般，生态不如 PostgreSQL 主流 |
+| 保持 SQLite 仅单进程 | 满足 MVP；多实例部署暂不支持 |
+
+## 后果
+
+- 新增 PostgreSQL 驱动依赖（如 psycopg2-binary / pg8000）；
+- CI 需增加 PostgreSQL 服务（可选 job）或使用测试容器；
+- 现有 SQLite 测试路径保持不变（向后兼容，默认仍为 SQLite）。
