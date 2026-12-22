@@ -24,4 +24,15 @@
   <li>{% if q or category %}暂无匹配物品{% else %}暂无物品{% endif %}</li>
 {% endfor %}
 </ul>
+{% if pagination and pagination.pages %}
+<nav class="pagination">
+  {% for p in pagination.pages %}
+    {% if p.current %}
+      <span class="current">{{ p.page }}</span>
+    {% else %}
+      <a href="{{ p.url }}">{{ p.page }}</a>
+    {% endif %}
+  {% endfor %}
+</nav>
+{% endif %}
 {% endblock %}

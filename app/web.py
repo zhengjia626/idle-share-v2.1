@@ -1,4 +1,7 @@
 from flask import Blueprint, abort, g, redirect, render_template, request
+from urllib.parse import urlencode
+
+from .utils import parse_int_arg
 
 from .auth import (
     get_current_user,
@@ -183,6 +186,31 @@ def _trade_entries(user_id, status=None):
     return data
 
 
+def build_pagination(args, total, per_page, page):
+    """Build page links for the home list, preserving filter query args."""
+    if total > 0:
+        total_pages = max(1, (total + per_page - 1) // per_page)
+    else:
+        total_pages = 1
+    pages = []
+    for p in range(1, total_pages + 1):
+        params = [
+            (k, v) for k, v in args.items()
+            if k not in ("page", "per_page")
+        ]
+        params.append(("page", str(p)))
+        query = urlencode(params)
+        url = "/" + ("?" + query if query else "")
+        pages.append({"url": url, "page": p, "current": p == page})
+    return {
+        "pages": pages,
+        "page": page,
+        "per_page": per_page,
+        "total": total,
+        "total_pages": total_pages,
+    }
+
+
 @web_bp.route("/", methods=["GET"])
 def index():
     conn = get_db()
@@ -196,8 +224,13 @@ def index():
         category = category.strip()
         if category == "":
             category = None
+    try:
+        page = parse_int_arg(request.args, "page", 1, minimum=1)
+        per_page = parse_int_arg(request.args, "per_page", 20, maximum=100)
+    except APIError:
+        abort(400)
     data, total = query_items(
-        conn, category=category, keyword=q, page=1, per_page=None
+        conn, category=category, keyword=q, page=page, per_page=per_page
     )
     items = []
     for item in data:
@@ -211,12 +244,17 @@ def index():
         "SELECT name FROM Category ORDER BY name"
     ).fetchall()
     categories = [row["name"] for row in cat_rows]
+    pagination = build_pagination(request.args, total, per_page, page)
     return render_template(
         "index.html",
         items=items,
         categories=categories,
         q=q or "",
         category=category or "",
+        page=page,
+        per_page=per_page,
+        total=total,
+        pagination=pagination,
     )
 
 
