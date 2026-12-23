@@ -14,8 +14,9 @@
 | Trade | id | 交易订单 |
 | Notification | id | 站内消息 |
 | Review | id | 交易评价 |
+| AuthToken | id | 访问令牌（登录会话） |
 
-共 8 个实体（满足至少 5 个的要求）。
+共 9 个实体（满足至少 5 个的要求）。
 
 ## 2. 实体定义
 
@@ -129,6 +130,20 @@
 
 唯一约束：UNIQUE(trade_id, reviewer_id)，同一用户对同一交易只能评价一次。
 
+### 2.9 AuthToken
+
+| 字段 | 类型 | 约束 |
+| --- | --- | --- |
+| id | INTEGER | 主键，自增 |
+| user_id | INTEGER | NOT NULL，外键 → User.id |
+| token_hash | VARCHAR(64) | NOT NULL，唯一（令牌 SHA-256 十六进制摘要，不存明文） |
+| created_at | TIMESTAMP | NOT NULL，默认当前时间 |
+| expires_at | BIGINT | NOT NULL（Unix 纪元秒） |
+
+外键：user_id → User.id。
+
+说明：登录会话表（见 `docs/design/12-auth-session-design.md`）；存量数据库在应用启动时通过 `CREATE TABLE IF NOT EXISTS` 自动补齐。
+
 ## 3. 关系与约束
 
 - User 1:N Item（通过 seller_id）。
@@ -137,6 +152,7 @@
 - User 1:N ExchangeRequest（通过 from_user_id）。
 - Item 1:1 ExchangeRequest（通过 target_item_id，MVP 约束）。
 - ExchangeRequest 1:0..1 Trade（通过 request_id）。
+- User 1:N AuthToken（通过 user_id）。
 - 状态机约束（见 `02-api-contract.md`）：ExchangeRequest 状态机为 待处理 → 已接受/已拒绝/已取消；Trade 状态机为 待处理 → 已接受/已取消，或 已接受 → 已完成/已取消。
 
 ## 4. 索引建议
@@ -152,3 +168,5 @@
 - `Trade(status)`：交易状态筛选。
 - `Review(trade_id)`：查询某交易的评价。
 - `Review(reviewee_id)`：查询某用户收到的评价。
+- `AuthToken(token_hash)`：令牌校验（唯一索引）。
+- `AuthToken(user_id)`：查询某用户的会话。

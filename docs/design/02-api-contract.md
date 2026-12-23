@@ -22,6 +22,16 @@
 - **成功响应**：`200 OK`，JSON：`{ "token": "...", "user": {...} }`（`user` 不含 `password`）。
 - **错误码**：400（参数无效）、401（用户名或密码错误）
 
+### A3: POST /api/auth/logout
+
+- **方法**：POST
+- **路径**：`/api/auth/logout`
+- **请求参数/请求体**：请求头 `Authorization: Bearer <token>`，无请求体
+- **成功响应**：`200 OK`，JSON：`{ "logged_out": true }`；当前令牌立即失效
+- **错误码**：401（未携带或携带无效/已过期令牌）
+
+令牌说明：A1/A2 签发的令牌持久化在 `AuthToken` 表（仅存 SHA-256 摘要），有效期 7 天；详见 `docs/design/12-auth-session-design.md`。
+
 ## 1. 物品模块端点
 
 ### E1: POST /api/items（FR-01 物品发布）
@@ -257,9 +267,10 @@
 | POST | `/items/<int:item_id>/delete` | 删除已所有者的物品，重定向到 `/items/mine` |
 | POST | `/items/<int:item_id>/request` | 针对该物品发起请求（需合法 request_type/trade_method；失败时回退到物品详情页并显示错误信息） |
 | GET | `/login` | 登录表单页 |
-| POST | `/login` | 提交登录（form：username/password），成功重定向到 `/` |
+| POST | `/login` | 提交登录（form：username/password），成功种下 HttpOnly Cookie 并重定向到 `/` |
+| POST | `/logout` | 撤销 Cookie 中的令牌并清除 Cookie，重定向到 `/` |
 | GET | `/register` | 注册表单页 |
-| POST | `/register` | 提交注册（form：username/email/password），成功重定向到 `/` |
+| POST | `/register` | 提交注册（form：username/email/password），成功种下 HttpOnly Cookie（自动登录）并重定向到 `/` |
 | GET | `/requests` | 请求列表（当前用户相关请求，支持 status 过滤） |
 | POST | `/requests/<int:request_id>/respond` | 响应请求（form respond=accept|reject），成功重定向到 `/requests` |
 | POST | `/requests/<int:request_id>/cancel` | 取消请求，成功重定向到 `/requests` |
@@ -274,4 +285,4 @@
 | POST | `/notifications/<int:nid>/read` | 标记通知已读 |
 | POST | `/notifications/<int:nid>/reply` | 回复通知（form：content） |
 
-访问控制：页面对未登录用户开放；未提供 token 时身份回退为 guest 用户（`get_guest_user_id`），列表/详情页展示 guest 身份的数据。编辑/下架/删除按当前用户校验所有权（非所有者返回页面错误"Not the item owner"）；请求响应/交易完成/取消/评价按参与资格校验（非参与者返回错误信息）。编辑仅允许状态为"正常"的物品。
+访问控制：页面对未登录用户开放；页面身份优先级为 `Authorization` 头 > Cookie（`idle_share_token`）> guest；未提供有效令牌时身份回退为 guest 用户（`get_guest_user_id`），列表/详情页展示 guest 身份的数据。编辑/下架/删除按当前用户校验所有权（非所有者返回页面错误"Not the item owner"）；请求响应/交易完成/取消/评价按参与资格校验（非参与者返回错误信息）。编辑仅允许状态为"正常"的物品。
