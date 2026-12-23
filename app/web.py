@@ -568,7 +568,7 @@ def respond_request_page(request_id):
     respond = request.form.get("respond", "")
     if respond not in ("accept", "reject"):
         return render_template(
-            "requests.html", requests=_request_entries(),
+            "requests.html", requests=_request_entries(current_user_id()),
             error="Invalid respond value",
         )
     try:
@@ -579,7 +579,8 @@ def respond_request_page(request_id):
         )
     except APIError as e:
         return render_template(
-            "requests.html", requests=_request_entries(), error=e.message
+            "requests.html", requests=_request_entries(current_user_id()),
+            error=e.message,
         )
     return redirect("/requests")
 
@@ -591,7 +592,8 @@ def cancel_request_page(request_id):
         set_request_status(request_id, "已取消")
     except APIError as e:
         return render_template(
-            "requests.html", requests=_request_entries(), error=e.message
+            "requests.html", requests=_request_entries(current_user_id()),
+            error=e.message,
         )
     return redirect("/requests")
 
@@ -603,7 +605,8 @@ def complete_trade_page(trade_id):
         complete_trade_for_user(trade_id)
     except APIError as e:
         return render_template(
-            "trades.html", trades=_trade_entries(), error=e.message
+            "trades.html", trades=_trade_entries(current_user_id()),
+            error=e.message,
         )
     return redirect("/trades")
 
@@ -615,7 +618,8 @@ def cancel_trade_page(trade_id):
         cancel_trade_for_user(trade_id)
     except APIError as e:
         return render_template(
-            "trades.html", trades=_trade_entries(), error=e.message
+            "trades.html", trades=_trade_entries(current_user_id()),
+            error=e.message,
         )
     return redirect("/trades")
 
