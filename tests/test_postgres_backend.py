@@ -39,15 +39,6 @@ class FakeConnection:
         pass
 
 
-USER_COLUMNS = [
-    {"column_name": "id"},
-    {"column_name": "username"},
-    {"column_name": "email"},
-    {"column_name": "password"},
-    {"column_name": "created_at"},
-]
-
-
 def test_pg_proxy_execute_returns_fetch_cursor():
     conn = FakeConnection()
     proxy = db_module.PgDbProxy(conn)
@@ -56,7 +47,7 @@ def test_pg_proxy_execute_returns_fetch_cursor():
 
 
 def test_init_db_postgres_with_fake_connection(monkeypatch):
-    fake = FakeConnection(rows=USER_COLUMNS)
+    fake = FakeConnection()
     monkeypatch.setattr(
         "psycopg2.connect", lambda *args, **kwargs: fake
     )
@@ -76,7 +67,7 @@ def test_init_db_postgres_with_fake_connection(monkeypatch):
         'CREATE TABLE IF NOT EXISTS "User"' in s
         for s in schema_statements
     )
-    info_queries = [s for s in fake.log if "information_schema" in s]
-    assert info_queries
     alter_statements = [s for s in fake.log if "ALTER TABLE" in s]
     assert len(alter_statements) == 2
+    for statement in alter_statements:
+        assert 'ALTER TABLE "User" ADD COLUMN IF NOT EXISTS' in statement

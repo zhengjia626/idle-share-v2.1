@@ -89,19 +89,28 @@ CREATE TABLE IF NOT EXISTS AuthToken (
 """
 
 
+def _add_column(connection, definition):
+    """Add a column to User.
+
+    A concurrent worker may have added it between the PRAGMA check
+    and this statement; that race is tolerated, other errors are not.
+    """
+    try:
+        connection.execute("ALTER TABLE User ADD COLUMN " + definition)
+    except sqlite3.OperationalError as exc:
+        if "duplicate column name" not in str(exc):
+            raise
+
+
 def _ensure_user_profile_columns(connection):
     rows = connection.execute("PRAGMA table_info(User)").fetchall()
     names = set()
     for row in rows:
         names.add(row[1])
     if "display_name" not in names:
-        connection.execute(
-            "ALTER TABLE User ADD COLUMN display_name VARCHAR(64)"
-        )
+        _add_column(connection, "display_name VARCHAR(64)")
     if "bio" not in names:
-        connection.execute(
-            "ALTER TABLE User ADD COLUMN bio VARCHAR(255)"
-        )
+        _add_column(connection, "bio VARCHAR(255)")
 
 
 def is_postgres_database(database):
@@ -192,19 +201,13 @@ def integrity_error_types():
 
 def _init_db_postgres(connection):
     connection.executescript(_pg_schema())
-    rows = connection.execute(
-        "SELECT column_name FROM information_schema.columns"
-        " WHERE table_name = 'User'"
-    ).fetchall()
-    names = {row["column_name"] for row in rows}
-    if "display_name" not in names:
-        connection.execute(
-            'ALTER TABLE "User" ADD COLUMN display_name VARCHAR(64)'
-        )
-    if "bio" not in names:
-        connection.execute(
-            'ALTER TABLE "User" ADD COLUMN bio VARCHAR(255)'
-        )
+    connection.execute(
+        'ALTER TABLE "User" ADD COLUMN IF NOT EXISTS'
+        " display_name VARCHAR(64)"
+    )
+    connection.execute(
+        'ALTER TABLE "User" ADD COLUMN IF NOT EXISTS bio VARCHAR(255)'
+    )
     connection.commit()
 
 

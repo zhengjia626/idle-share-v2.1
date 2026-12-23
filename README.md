@@ -53,8 +53,20 @@ idle-share-secret
 
 未设置 `IDLE_SHARE_TOKEN_FILE` 时行为与本地运行完全一致（不启用 Basic Auth）。
 
+## 生产部署
+
+生产环境使用 gunicorn（工厂语法）：
+
+```bash
+IDLE_SHARE_DB=postgresql://user:pass@db-host:5432/idle_share \
+IDLE_SHARE_UPLOAD_DIR=/var/lib/idle-share/uploads \
+.venv/bin/gunicorn "app:create_app()" -w 4 -b 0.0.0.0:5001 --access-logfile -
+```
+
+多实例注意：数据库必须为 PostgreSQL；上传目录需共享卷；Basic Auth 密钥文件各实例一致；HTTPS 下加 `IDLE_SHARE_COOKIE_SECURE=1`。详见 `docs/design/14-wsgi-deployment.md`。
+
 ## 一键验收
 
-- `.venv/bin/python -m pytest -q` → 184 passed
+- `.venv/bin/python -m pytest -q` → 198 passed
 - `.venv/bin/flake8 app tests scripts` → 零报错
 - `.venv/bin/python scripts/smoke_e2e.py` → SMOKE PASSED (8 checks)

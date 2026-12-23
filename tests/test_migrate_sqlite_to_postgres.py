@@ -129,7 +129,10 @@ def test_create_schema_adds_user_profile_columns():
     sql = "\n".join(conn.log)
     assert 'CREATE TABLE IF NOT EXISTS "User"' in sql
     assert (
-        'ALTER TABLE "User" ADD COLUMN display_name VARCHAR(64)'
+        'ALTER TABLE "User" ADD COLUMN IF NOT EXISTS'
+        " display_name VARCHAR(64)" in sql
+    )
+    assert (
+        'ALTER TABLE "User" ADD COLUMN IF NOT EXISTS bio VARCHAR(255)'
         in sql
     )
-    assert 'ALTER TABLE "User" ADD COLUMN bio VARCHAR(255)' in sql
