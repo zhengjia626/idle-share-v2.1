@@ -26,3 +26,9 @@ form select,
 form textarea {
   margin-right: 0.5em;
 }
+nav form {
+  display: inline;
+}
+.nav-user {
+  margin-right: 1em;
+}

@@ -78,6 +78,14 @@ CREATE TABLE IF NOT EXISTS Review (
     FOREIGN KEY (reviewer_id) REFERENCES User(id),
     FOREIGN KEY (reviewee_id) REFERENCES User(id)
 );
+CREATE TABLE IF NOT EXISTS AuthToken (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at BIGINT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES User(id)
+);
 """
 
 

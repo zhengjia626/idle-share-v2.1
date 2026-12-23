@@ -4,10 +4,18 @@ from urllib.parse import urlencode
 from .utils import parse_int_arg
 
 from .auth import (
+    COOKIE_NAME,
+    bearer_token,
+    clear_session_cookie,
     get_current_user,
     hash_password,
+    issue_token,
     login_user,
     register_user,
+    resolve_token,
+    revoke_token,
+    set_session_cookie,
+    user_for_token,
 )
 from .db import get_db
 from .errors import APIError
@@ -57,6 +65,15 @@ from .reviews import (
 web_bp = Blueprint("web", __name__)
 
 
+@web_bp.app_context_processor
+def inject_nav_user():
+    """Expose the logged-in user to every template (no guest fallback)."""
+    if "current_user" in g:
+        return {"nav_user": g.current_user}
+    token = bearer_token() or request.cookies.get(COOKIE_NAME)
+    return {"nav_user": user_for_token(token)}
+
+
 def get_guest_user_id():
     conn = get_db()
     row = conn.execute(
@@ -76,9 +93,12 @@ def get_guest_user_id():
 
 def current_user_id():
     if "current_user" not in g:
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
+        if bearer_token() is not None:
             g.current_user = get_current_user()
+        else:
+            user = user_for_token(request.cookies.get(COOKIE_NAME))
+            if user is not None:
+                g.current_user = user
     if "current_user" in g:
         return g.current_user["id"]
     return get_guest_user_id()
@@ -422,7 +442,9 @@ def login_submit():
     if not username or not password:
         raise APIError(400, "Missing username or password")
     token, user = login_user(username, password)
-    return redirect("/")
+    response = redirect("/")
+    set_session_cookie(response, token)
+    return response
 
 
 @web_bp.route("/register", methods=["GET"])
@@ -437,8 +459,20 @@ def register_submit():
     password = request.form.get("password")
     if not username or not email or not password:
         raise APIError(400, "Missing required fields")
-    register_user(username, email, password)
-    return redirect("/")
+    user = register_user(username, email, password)
+    response = redirect("/")
+    set_session_cookie(response, issue_token(user["id"]))
+    return response
+
+
+@web_bp.route("/logout", methods=["POST"])
+def logout_submit():
+    token = request.cookies.get(COOKIE_NAME)
+    if token and resolve_token(token) is not None:
+        revoke_token(token)
+    response = redirect("/")
+    clear_session_cookie(response)
+    return response
 
 
 @web_bp.route("/requests", methods=["GET"])

@@ -11,8 +11,15 @@
       <a href="/">首页</a>
       <a href="/items/new">发布物品</a>
       <a href="/items/mine">我的物品</a>
-      <a href="/login">登录</a>
-      <a href="/register">注册</a>
+      {% if nav_user %}
+        <span class="nav-user">{{ nav_user.username }}</span>
+        <form method="post" action="/logout" class="nav-logout">
+          <button type="submit">退出</button>
+        </form>
+      {% else %}
+        <a href="/login">登录</a>
+        <a href="/register">注册</a>
+      {% endif %}
       <a href="/notifications">消息通知</a>
       <a href="/me">个人中心</a>
     </nav>

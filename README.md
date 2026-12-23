@@ -37,6 +37,7 @@ CI 含 `postgres-e2e` job，用 `scripts/pg_e2e_smoke.py` 走完整搬家与 PG 
 - `IDLE_SHARE_PORT`：绑定端口，默认 `5001`。
 - `IDLE_SHARE_TOKEN_FILE`：可选；设置后启用 Basic Auth 保护所有路由（包括 API 与页面）。文件第一行为密码（strip 后）。
 - `IDLE_SHARE_USER`：Basic Auth 用户名，默认 `idle`。
+- `IDLE_SHARE_COOKIE_SECURE`：可选；设为 `1` 时登录 Cookie 带 `Secure` 标志（HTTPS 部署时开启）。
 
 示例启动命令：
 
@@ -54,6 +55,6 @@ idle-share-secret
 
 ## 一键验收
 
-- `.venv/bin/python -m pytest -q` → 166 passed
+- `.venv/bin/python -m pytest -q` → 184 passed
 - `.venv/bin/flake8 app tests scripts` → 零报错
 - `.venv/bin/python scripts/smoke_e2e.py` → SMOKE PASSED (8 checks)
