@@ -45,7 +45,7 @@
 ## 已知差异（PostgreSQL vs SQLite）
 
 - `TIMESTAMP` 列在 PostgreSQL 下由驱动返回 `datetime`，JSON 序列化为 RFC 822 字符串；SQLite 下为 `'YYYY-MM-DD HH:MM:SS'` 字符串。
-- 连接未在请求结束时显式关闭（依赖对象回收）；PostgreSQL 下建议后续补充 `teardown_appcontext` 关闭连接。
+- 连接在请求结束时由 `teardown_appcontext` 显式关闭（`:memory:` 测试库共享连接除外）。
 
 ## 影响
 

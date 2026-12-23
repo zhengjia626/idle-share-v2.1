@@ -240,6 +240,19 @@ def get_db():
     return g.db
 
 
+def close_db(exception=None):
+    """Close the per-request connection when the context ends.
+
+    The shared ``:memory:`` connection used by tests is kept open.
+    """
+    connection = g.pop("db", None)
+    if connection is None:
+        return
+    if current_app.config.get("_db_conn") is connection:
+        return
+    connection.close()
+
+
 def init_db_for_app(app):
     with app.app_context():
         init_db(get_db())

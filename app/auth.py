@@ -37,17 +37,20 @@ def hash_token(token):
 
 
 def issue_token(user_id):
-    """Issue a new token and persist only its SHA-256 digest."""
+    """Issue a new token and persist only its SHA-256 digest.
+
+    Expired rows are purged first so the table does not grow forever.
+    """
     token = secrets.token_hex(32)
     conn = get_db()
+    now = int(time.time())
+    conn.execute(
+        "DELETE FROM AuthToken WHERE expires_at <= ?", (now,)
+    )
     conn.execute(
         "INSERT INTO AuthToken (user_id, token_hash, expires_at)"
         " VALUES (?, ?, ?)",
-        (
-            user_id,
-            hash_token(token),
-            int(time.time()) + TOKEN_TTL_SECONDS,
-        ),
+        (user_id, hash_token(token), now + TOKEN_TTL_SECONDS),
     )
     conn.commit()
     return token

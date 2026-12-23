@@ -119,6 +119,28 @@ def test_web_register_logs_in_and_logout_returns_to_guest(client):
     assert "用户名：guest" in client.get("/me").data.decode()
 
 
+def test_issuing_token_purges_expired_tokens(app, client):
+    old_token = register_api(client, "alice")
+    with app.app_context():
+        from app.db import get_db
+
+        conn = get_db()
+        conn.execute(
+            "UPDATE AuthToken SET expires_at = ?", (int(time.time()) - 1,)
+        )
+        conn.commit()
+    register_api(client, "bob")
+    with app.app_context():
+        from app.db import get_db
+
+        rows = get_db().execute(
+            "SELECT token_hash FROM AuthToken"
+        ).fetchall()
+    assert len(rows) == 1
+    resp = client.get("/api/items", headers=auth_header(old_token))
+    assert resp.status_code == 401
+
+
 def test_nav_shows_username_and_logout_when_logged_in(client):
     register_api(client)
     client.post(

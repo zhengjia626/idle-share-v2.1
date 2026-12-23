@@ -31,12 +31,16 @@ class FakeConnection:
     def __init__(self, rows=None):
         self.rows = list(rows or [])
         self.log = []
+        self.closed = False
 
     def cursor(self):
         return FakeCursor(self.rows, self.log)
 
     def commit(self):
         pass
+
+    def close(self):
+        self.closed = True
 
 
 def test_pg_proxy_execute_returns_fetch_cursor():
@@ -60,6 +64,8 @@ def test_init_db_postgres_with_fake_connection(monkeypatch):
         from app.db import get_db
 
         assert isinstance(get_db(), db_module.PgDbProxy)
+        assert not fake.closed
+    assert fake.closed
     schema_statements = [
         s for s in fake.log if "CREATE TABLE" in s
     ]

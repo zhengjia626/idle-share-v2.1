@@ -46,7 +46,7 @@
 
 ## 实现要点
 
-- `app/auth.py`：`issue_token` 写入 AuthToken；`resolve_token` 按摘要 + `expires_at > now` 查询；`revoke_token` 删除记录；`user_for_token` 返回用户字典；`bearer_token` 解析请求头；Cookie 工具 `set_session_cookie` / `clear_session_cookie`。
+- `app/auth.py`：`issue_token` 写入 AuthToken（签发前顺带清理已过期记录，避免表无限增长）；`resolve_token` 按摘要 + `expires_at > now` 查询；`revoke_token` 删除记录；`user_for_token` 返回用户字典；`bearer_token` 解析请求头；Cookie 工具 `set_session_cookie` / `clear_session_cookie`。
 - `app/web.py`：`current_user_id()` 支持 Cookie；新增 `POST /logout`；导航栏上下文处理器注入 `nav_user`；错误路径补齐参数。
 - `templates/base.html`：已登录显示用户名与「退出」表单，未登录显示「登录 / 注册」。
 - 存量数据库：启动时 `CREATE TABLE IF NOT EXISTS AuthToken` 自动补齐。

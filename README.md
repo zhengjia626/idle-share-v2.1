@@ -67,6 +67,6 @@ IDLE_SHARE_UPLOAD_DIR=/var/lib/idle-share/uploads \
 
 ## 一键验收
 
-- `.venv/bin/python -m pytest -q` → 198 passed
+- `.venv/bin/python -m pytest -q` → 202 passed
 - `.venv/bin/flake8 app tests scripts` → 零报错
 - `.venv/bin/python scripts/smoke_e2e.py` → SMOKE PASSED (8 checks)

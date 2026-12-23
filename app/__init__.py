@@ -5,7 +5,7 @@ from flask import Flask, jsonify
 from .auth import auth_bp
 from .basic_auth import install_basic_auth
 from .config import DevelopmentConfig, TestingConfig
-from .db import init_db_for_app
+from .db import close_db, init_db_for_app
 from .errors import APIError
 from .items import item_bp
 from .me import me_bp
@@ -43,6 +43,7 @@ def create_app(config_overrides=None):
         return jsonify(payload), error.status_code
 
     init_db_for_app(app)
+    app.teardown_appcontext(close_db)
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     install_basic_auth(app)
     return app
