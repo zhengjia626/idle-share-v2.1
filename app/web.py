@@ -17,7 +17,7 @@ from .auth import (
     set_session_cookie,
     user_for_token,
 )
-from .db import get_db
+from .db import get_db, insert_returning_id
 from .errors import APIError
 from .items import (
     TRADE_METHODS,
@@ -77,18 +77,19 @@ def inject_nav_user():
 def get_guest_user_id():
     conn = get_db()
     row = conn.execute(
-        "SELECT id FROM User WHERE username = 'guest'"
+        "SELECT id FROM \"User\" WHERE username = 'guest'"
     ).fetchone()
     if row is not None:
         return row["id"]
     password = hash_password("guest")
-    cursor = conn.execute(
-        "INSERT INTO User (username, email, password)"
+    user_id = insert_returning_id(
+        conn,
+        "INSERT INTO \"User\" (username, email, password)"
         " VALUES ('guest', 'guest@example.com', ?)",
         (password,),
     )
     conn.commit()
-    return cursor.lastrowid
+    return user_id
 
 
 def current_user_id():
@@ -660,7 +661,7 @@ def cancel_trade_page(trade_id):
 
 def _user_row(conn, user_id):
     return conn.execute(
-        "SELECT * FROM User WHERE id = ?", (user_id,)
+        "SELECT * FROM \"User\" WHERE id = ?", (user_id,)
     ).fetchone()
 
 

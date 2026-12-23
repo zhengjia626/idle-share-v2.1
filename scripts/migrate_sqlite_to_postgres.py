@@ -5,7 +5,7 @@ Usage: python scripts/migrate_sqlite_to_postgres.py <source.db> <postgres-dsn>
 The target PostgreSQL database must already exist. The schema is created
 via app.db.init_db (including the User display_name/bio columns);
 data is copied table by table in primary key order (rowid order for
-SQLite).
+SQLite), then every id sequence is advanced past the copied rows.
 """
 import sys
 
@@ -27,7 +27,17 @@ TABLES = [
     "Trade",
     "Notification",
     "Review",
+    "AuthToken",
 ]
+
+
+def pg_table_name(table):
+    """Name of the table as stored by PostgreSQL.
+
+    ``User`` is created quoted (it is a reserved word); every other
+    table is created unquoted and therefore folded to lowercase.
+    """
+    return '"User"' if table == "User" else table.lower()
 
 
 def table_columns(conn, table):
@@ -42,7 +52,7 @@ def create_schema(connection):
     init_db(PgDbProxy(connection))
 
 
-def migrate_table(source, target, table, columns):
+def migrate_table(source, target_cursor, table, columns):
     rows = source.execute(
         'SELECT * FROM "%s"' % table
     ).fetchall()
@@ -50,11 +60,22 @@ def migrate_table(source, target, table, columns):
         return
     col_list = ",".join('"%s"' % col for col in columns)
     placeholders = ",".join(["%s"] * len(columns))
-    sql = 'INSERT INTO "%s" (%s) VALUES (%s)' % (
-        table, col_list, placeholders
+    sql = "INSERT INTO %s (%s) VALUES (%s)" % (
+        pg_table_name(table), col_list, placeholders
     )
     for row in rows:
-        target.execute(sql, list(row))
+        target_cursor.execute(sql, list(row))
+
+
+def reset_sequence(target_cursor, table):
+    """Advance the id sequence past copied rows (next insert gets a
+    free id; an empty table keeps its sequence at the start)."""
+    name = pg_table_name(table)
+    target_cursor.execute(
+        "SELECT setval(pg_get_serial_sequence('%s', 'id'),"
+        " COALESCE(MAX(id), 1), MAX(id) IS NOT NULL) FROM %s"
+        % (name, name)
+    )
 
 
 def main(argv):
@@ -70,10 +91,13 @@ def main(argv):
     target = psycopg2.connect(dsn, cursor_factory=DictCursor)
     try:
         create_schema(target)
+        cursor = target.cursor()
         for table in TABLES:
             columns = table_columns(source, table)
             if columns:
-                migrate_table(source, target, table, columns)
+                migrate_table(source, cursor, table, columns)
+        for table in TABLES:
+            reset_sequence(cursor, table)
         target.commit()
     finally:
         target.close()

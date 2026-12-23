@@ -2,7 +2,7 @@ from flask import Blueprint, g, jsonify, request
 
 from .auth import token_required
 from .notifications import notify
-from .db import get_db
+from .db import get_db, insert_returning_id
 from .errors import APIError
 from .utils import json_body, parse_int_arg, require_str
 
@@ -82,14 +82,15 @@ def create_request_for_user(
     ).fetchone()
     if duplicate is not None:
         raise APIError(409, "A pending request already exists")
-    cursor = conn.execute(
+    request_id = insert_returning_id(
+        conn,
         "INSERT INTO ExchangeRequest (from_user_id, target_item_id,"
         " request_type, trade_method, status)"
         " VALUES (?, ?, ?, ?, '待处理')",
         (user_id, target_item_id, request_type, trade_method),
     )
     conn.commit()
-    row = fetch_request(conn, cursor.lastrowid)
+    row = fetch_request(conn, request_id)
     item = conn.execute(
         "SELECT seller_id FROM Item WHERE id = ?",
         (target_item_id,),

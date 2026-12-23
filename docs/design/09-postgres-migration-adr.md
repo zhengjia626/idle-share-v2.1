@@ -51,6 +51,8 @@
 - CI 已新增 `postgres-e2e` job：通过 `scripts/pg_e2e_smoke.py` 走完整链路
   （生成 SQLite 源库 → 运行搬家脚本 → 校验 PostgreSQL 中数据与列 →
   以 PG DSN 启动应用并注册用户）。
+- 兼容层修复（建表语法、占位符、`"User"` 引用、自增主键、迁移脚本游标与
+  序列重置）见 `13-postgres-compat-fix.md`；尚未在真实 PostgreSQL 上验证。
 
 ## 备选方案
 

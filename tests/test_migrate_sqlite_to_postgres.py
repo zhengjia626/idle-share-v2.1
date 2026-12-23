@@ -26,11 +26,11 @@ class FakeSource:
         return C()
 
 
-class FakeTarget:
+class FakeCursor:
     def __init__(self):
         self.calls = []
 
-    def execute(self, sql, params):
+    def execute(self, sql, params=()):
         self.calls.append((sql, params))
 
 
@@ -46,13 +46,45 @@ def test_table_columns_matches_schema():
 
 
 def test_migrate_table_builds_insert_with_row_values():
-    target = FakeTarget()
+    cursor = FakeCursor()
     row = [1, 1, 1, "相机", None, None, None, None]
-    mig.migrate_table(FakeSource([row]), target, "Item", list(row))
-    assert len(target.calls) == 1
-    sql, params = target.calls[0]
-    assert 'INSERT INTO "Item"' in sql
+    mig.migrate_table(FakeSource([row]), cursor, "Item", list(row))
+    assert len(cursor.calls) == 1
+    sql, params = cursor.calls[0]
+    assert "INSERT INTO item" in sql
     assert params == row
+
+
+def test_migrate_table_quotes_user_table():
+    cursor = FakeCursor()
+    row = [1, "alice", "alice@example.com", "hash", None]
+    mig.migrate_table(FakeSource([row]), cursor, "User", list(row))
+    sql, _ = cursor.calls[0]
+    assert 'INSERT INTO "User"' in sql
+
+
+def test_reset_sequence_uses_stored_table_name():
+    cursor = FakeCursor()
+    mig.reset_sequence(cursor, "User")
+    sql, _ = cursor.calls[0]
+    assert "pg_get_serial_sequence('\"User\"', 'id')" in sql
+    assert 'FROM "User"' in sql
+    mig.reset_sequence(cursor, "Item")
+    sql, _ = cursor.calls[1]
+    assert "pg_get_serial_sequence('item', 'id')" in sql
+    assert "FROM item" in sql
+
+
+def test_table_list_covers_every_schema_table():
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(db_module.SCHEMA)
+    names = {
+        row[0] for row in conn.execute(
+            "SELECT name FROM sqlite_master"
+            " WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+        )
+    }
+    assert names <= set(mig.TABLES)
 
 
 def test_pg_schema_quotes_user_table():

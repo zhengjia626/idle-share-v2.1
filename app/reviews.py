@@ -1,13 +1,13 @@
-import sqlite3
-
 from flask import Blueprint, g, jsonify
 
 from .auth import token_required
-from .db import get_db
+from .db import get_db, insert_returning_id, integrity_error_types
 from .errors import APIError
 from .utils import json_body
 
 reviews_bp = Blueprint("reviews", __name__, url_prefix="/api")
+
+INTEGRITY_ERRORS = integrity_error_types()
 
 
 def fetch_trade(conn, trade_id):
@@ -37,7 +37,7 @@ def get_trade_participants(conn, trade_id):
 
 def user_display_name(conn, user_id):
     row = conn.execute(
-        "SELECT display_name, username FROM User WHERE id = ?",
+        "SELECT display_name, username FROM \"User\" WHERE id = ?",
         (user_id,),
     ).fetchone()
     if row is None:
@@ -100,16 +100,18 @@ def create_review(trade_id):
     if uid == reviewee_id:
         raise APIError(400, "Cannot review yourself")
     try:
-        cursor = conn.execute(
+        review_id = insert_returning_id(
+            conn,
             "INSERT INTO Review (trade_id, reviewer_id, reviewee_id,"
             " rating, comment) VALUES (?, ?, ?, ?, ?)",
             (trade_id, uid, reviewee_id, rating, comment),
         )
         conn.commit()
-    except sqlite3.IntegrityError:
+    except INTEGRITY_ERRORS:
+        conn.rollback()
         raise APIError(409, "Duplicate review for this trade")
     row = conn.execute(
-        "SELECT * FROM Review WHERE id = ?", (cursor.lastrowid,)
+        "SELECT * FROM Review WHERE id = ?", (review_id,)
     ).fetchone()
     reviewee_name = user_display_name(conn, reviewee_id)
     return jsonify(serialize_review(row, reviewee_name)), 201
@@ -128,7 +130,7 @@ def list_user_reviews(user_id):
     if reviewer_ids:
         placeholders = ",".join("?" for _ in reviewer_ids)
         user_rows = conn.execute(
-            "SELECT id, display_name, username FROM User"
+            "SELECT id, display_name, username FROM \"User\""
             " WHERE id IN (%s)" % placeholders,
             reviewer_ids,
         ).fetchall()

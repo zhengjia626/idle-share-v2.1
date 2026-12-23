@@ -114,16 +114,28 @@ class PgDbProxy:
     """Adapt a psycopg2 connection to the sqlite3 connection API.
 
     The application only uses ``execute`` (with fetchone/fetchall
-    result cursors), ``executescript`` and ``commit``; psycopg2
-    connections need an explicit cursor for ``execute``.
+    result cursors), ``executescript``, ``commit`` and ``rollback``;
+    psycopg2 connections need an explicit cursor for ``execute`` and
+    use ``%s`` placeholders instead of ``?``.
     """
 
     def __init__(self, connection):
         self._connection = connection
 
+    @staticmethod
+    def to_pyformat(sql):
+        """Rewrite SQLite-style SQL for psycopg2.
+
+        ``%`` is doubled because psycopg2 scans the query for
+        placeholders whenever parameters are passed; ``?`` is then
+        replaced by ``%s``.  Application SQL must not contain literal
+        ``?`` or ``%`` characters.
+        """
+        return sql.replace("%", "%%").replace("?", "%s")
+
     def execute(self, sql, params=()):
         cursor = self._connection.cursor()
-        cursor.execute(sql, params)
+        cursor.execute(self.to_pyformat(sql), params)
         return cursor
 
     def executescript(self, script):
@@ -136,15 +148,46 @@ class PgDbProxy:
     def commit(self):
         self._connection.commit()
 
+    def rollback(self):
+        self._connection.rollback()
+
     def __getattr__(self, name):
         return getattr(self._connection, name)
 
 
 def _pg_schema():
-    return SCHEMA.replace(
-        "CREATE TABLE IF NOT EXISTS User",
-        'CREATE TABLE IF NOT EXISTS "User"',
+    return (
+        SCHEMA
+        .replace(
+            "CREATE TABLE IF NOT EXISTS User",
+            'CREATE TABLE IF NOT EXISTS "User"',
+        )
+        .replace("REFERENCES User(id)", 'REFERENCES "User"(id)')
+        .replace(
+            "INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY"
+        )
     )
+
+
+def insert_returning_id(conn, sql, params):
+    """Run an INSERT and return the generated primary key."""
+    if isinstance(conn, PgDbProxy):
+        cursor = conn.execute(
+            sql.rstrip().rstrip(";") + " RETURNING id", params
+        )
+        return cursor.fetchone()["id"]
+    return conn.execute(sql, params).lastrowid
+
+
+def integrity_error_types():
+    """Constraint-violation exception classes for the active drivers."""
+    errors = [sqlite3.IntegrityError]
+    try:
+        import psycopg2
+    except ImportError:
+        return tuple(errors)
+    errors.append(psycopg2.IntegrityError)
+    return tuple(errors)
 
 
 def _init_db_postgres(connection):

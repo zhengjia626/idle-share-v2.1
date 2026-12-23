@@ -22,7 +22,7 @@ def serialize_user(row):
 
 def fetch_user(conn, user_id):
     return conn.execute(
-        "SELECT * FROM User WHERE id = ?", (user_id,)
+        "SELECT * FROM \"User\" WHERE id = ?", (user_id,)
     ).fetchone()
 
 
@@ -54,7 +54,7 @@ def update_profile(user_id, data):
         )
         params = list(updates.values()) + [user_id]
         conn.execute(
-            "UPDATE User SET %s WHERE id = ?" % assignments, params
+            "UPDATE \"User\" SET %s WHERE id = ?" % assignments, params
         )
         conn.commit()
     row = fetch_user(conn, user_id)

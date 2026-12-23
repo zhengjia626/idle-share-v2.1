@@ -1,7 +1,7 @@
 from flask import Blueprint, g, jsonify
 
 from .auth import token_required
-from .db import get_db
+from .db import get_db, insert_returning_id
 from .errors import APIError
 from .utils import json_body, require_str
 
@@ -58,19 +58,21 @@ def reply_to_notification(notification_id, content):
     if row is None:
         raise APIError(404, "Notification not found")
     actor_id = row["actor_id"]
-    cursor = conn.execute(
+    new_id = insert_returning_id(
+        conn,
         "INSERT INTO Notification (recipient_id, actor_id, event_type,"
         " content, related_type, related_id, is_read)"
         " VALUES (?, ?, 'reply', ?, 'notification', ?, 0)",
         (actor_id, g.current_user["id"], content, notification_id),
     )
     conn.commit()
-    new_row = fetch_notification(conn, cursor.lastrowid)
+    new_row = fetch_notification(conn, new_id)
     return serialize_notification(new_row)
 
 
 def notify(recipient_id, actor_id, event_type, content,
            related_type, related_id):
+    conn = None
     try:
         conn = get_db()
         conn.execute(
@@ -82,7 +84,10 @@ def notify(recipient_id, actor_id, event_type, content,
         )
         conn.commit()
     except Exception:
-        pass
+        # Keep the main flow alive, but leave the connection usable
+        # (PostgreSQL aborts the transaction on a failed statement).
+        if conn is not None:
+            conn.rollback()
 
 
 @notifications_bp.route("", methods=["GET"])

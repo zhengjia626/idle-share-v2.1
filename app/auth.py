@@ -90,7 +90,7 @@ def user_for_token(token):
         return None
     conn = get_db()
     row = conn.execute(
-        "SELECT * FROM User WHERE id = ?", (user_id,)
+        "SELECT * FROM \"User\" WHERE id = ?", (user_id,)
     ).fetchone()
     if row is None:
         return None
@@ -134,20 +134,21 @@ def clear_session_cookie(response):
 def register_user(username, email, password):
     conn = get_db()
     if conn.execute(
-        "SELECT 1 FROM User WHERE username = ?", (username,)
+        "SELECT 1 FROM \"User\" WHERE username = ?", (username,)
     ).fetchone():
         raise APIError(409, "Username already exists")
     if conn.execute(
-        "SELECT 1 FROM User WHERE email = ?", (email,)
+        "SELECT 1 FROM \"User\" WHERE email = ?", (email,)
     ).fetchone():
         raise APIError(409, "Email already exists")
     conn.execute(
-        "INSERT INTO User (username, email, password) VALUES (?, ?, ?)",
+        "INSERT INTO \"User\" (username, email, password)"
+        " VALUES (?, ?, ?)",
         (username, email, hash_password(password)),
     )
     conn.commit()
     row = conn.execute(
-        "SELECT * FROM User WHERE username = ?", (username,)
+        "SELECT * FROM \"User\" WHERE username = ?", (username,)
     ).fetchone()
     return row_to_dict(row)
 
@@ -155,7 +156,7 @@ def register_user(username, email, password):
 def login_user(username, password):
     conn = get_db()
     row = conn.execute(
-        "SELECT * FROM User WHERE username = ?", (username,)
+        "SELECT * FROM \"User\" WHERE username = ?", (username,)
     ).fetchone()
     if row is None or not verify_password(password, row["password"]):
         raise APIError(401, "Invalid username or password")

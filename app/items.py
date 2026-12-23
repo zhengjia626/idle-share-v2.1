@@ -4,7 +4,7 @@ import uuid
 from flask import Blueprint, current_app, g, jsonify, request
 
 from .auth import token_required
-from .db import get_db
+from .db import get_db, insert_returning_id
 from .errors import APIError
 from .utils import json_body, parse_int_arg, require_str, row_to_dict
 
@@ -46,14 +46,14 @@ def insert_new_item(data, seller_id):
     ).fetchone()
     if category_row is None:
         raise APIError(400, "Category not found")
-    cursor = conn.execute(
+    item_id = insert_returning_id(
+        conn,
         "INSERT INTO Item (seller_id, category_id, name, description,"
         " trade_method, status)"
         " VALUES (?, ?, ?, ?, ?, '正常')",
         (seller_id, category_row["id"], data["name"],
          data.get("description"), data["trade_method"]),
     )
-    item_id = cursor.lastrowid
     for image_url in data.get("images", []):
         conn.execute(
             "INSERT INTO ItemImage (item_id, url) VALUES (?, ?)",
