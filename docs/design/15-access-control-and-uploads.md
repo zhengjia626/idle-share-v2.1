@@ -51,4 +51,4 @@
 - 单测 `tests/test_access_control.py`：物品 / 请求的越权操作（403 且数据不变）、页面按钮按角色显示、页面「拒绝」、页面通知已读越权、上传后可访问、伪装扩展名、大写扩展名、路径穿越、存量 URL 规范化。
 - 回归：`tests/test_items.py`（上传用真实 PNG 文件头，URL 前缀改为 `/uploads/`）、`tests/test_web_action_errors.py`（越权响应提示语改为 `Only the item owner can respond to this request`）。
 - 全量：`.venv/bin/python -m pytest -q`、`.venv/bin/flake8 app tests scripts`、`scripts/smoke_e2e.py`。
-- 真实 PostgreSQL 未验证（沿用 `13-postgres-compat-fix.md` 的状态）；D-UP-3 的 `||` 拼接为标准 SQL，未在 PG 上实跑。
+- 真实 PostgreSQL 端到端验证由 CI `postgres-e2e` job 覆盖（`postgres:16` + `scripts/pg_e2e_smoke.py`，详见 `13-postgres-compat-fix.md`）；D-UP-3 的 `||` 拼接为标准 SQL，PG 初始化路径已执行该语句，但 CI 冒烟未专门构造存量 `uploads/` URL 数据校验结果。

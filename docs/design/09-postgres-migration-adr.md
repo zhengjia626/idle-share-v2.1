@@ -13,7 +13,7 @@
 
 - **D-PG：数据存储迁移至 PostgreSQL**（保留 Flask + Jinja2 技术栈不变）。
 - 迁移分阶段：
-  1. 新增可选 PostgreSQL 后端（`DATABASE` 可指向 PostgreSQL DSN），
+  1. 新增可选 PostgreSQL 后端（`IDLE_SHARE_DB` 环境变量可指向 PostgreSQL DSN），
      代码层不感知存储后端（统一走 SQL 接口）。
   2. 在 SQLite 与 PostgreSQL 之间做一次数据搬家（schema 兼容）。
 - 存量 SQLite 数据库通过迁移脚本（`scripts/migrate_sqlite_to_postgres.py`）导出。
@@ -31,7 +31,7 @@
 
 ## 实施进展（设计阶段已定，连接层代码已就位）
 
-- `app/db.py` 已支持 `DATABASE` 为 `postgres://`/`postgresql://` DSN：
+- `app/db.py` 已支持 `IDLE_SHARE_DB` 为 `postgres://`/`postgresql://` DSN：
   - `get_db()` 用 psycopg2（`cursor_factory=DictCursor`）连接，并以 `PgDbProxy`
     适配为应用代码使用的 `conn.execute()/executescript()/commit()` API；
   - `init_db` 对 PG 走 `_init_db_postgres`：schema 经 `_pg_schema()` 处理
@@ -52,7 +52,8 @@
   （生成 SQLite 源库 → 运行搬家脚本 → 校验 PostgreSQL 中数据与列 →
   以 PG DSN 启动应用并注册用户）。
 - 兼容层修复（建表语法、占位符、`"User"` 引用、自增主键、迁移脚本游标与
-  序列重置）见 `13-postgres-compat-fix.md`；尚未在真实 PostgreSQL 上验证。
+  序列重置）见 `13-postgres-compat-fix.md`；真实 PostgreSQL 端到端验证由上述
+  `postgres-e2e` job 覆盖（本机未单独起 PG 实跑，以 CI 结果为准）。
 
 ## 备选方案
 
@@ -65,6 +66,5 @@
 ## 后果
 
 - 新增 PostgreSQL 驱动依赖（如 psycopg2-binary / pg8000）；
-- CI 需增加 PostgreSQL 服务（可选 job）或使用测试容器；
-- CI 已通过 `services:` 添加 postgres:16（见 `.github/workflows/ci.yml`）。
+- CI 已通过 `services:` 添加 postgres:16 并运行 `postgres-e2e` job（见 `.github/workflows/ci.yml`）。
 - 现有 SQLite 测试路径保持不变（向后兼容，默认仍为 SQLite）。

@@ -6,7 +6,7 @@
 
 功能已覆盖：物品发布/浏览/管理（编辑、下架、删除、图片上传）、交换与成交请求、交易状态流转、站内通知、个人中心、评价与信任；提供 Web 页面与 `/api` JSON 接口。物品管理与请求操作按角色鉴权（见 `docs/requirements/08-access-control.md`）。
 
-数据存储默认 SQLite，可通过 `DATABASE` 配置指向 PostgreSQL DSN
+数据存储默认 SQLite，可通过 `IDLE_SHARE_DB` 环境变量指向 PostgreSQL DSN
 （`postgresql://` / `postgres://`），并可用
 `scripts/migrate_sqlite_to_postgres.py` 完成 SQLite → PostgreSQL 数据搬家。
 CI 含 `postgres-e2e` job，用 `scripts/pg_e2e_smoke.py` 走完整搬家与 PG 后端冒烟。
