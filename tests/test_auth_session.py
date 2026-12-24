@@ -93,20 +93,20 @@ def test_web_login_sets_httponly_cookie_and_keeps_identity(client):
     assert "用户名：alice" in me.data.decode()
 
 
-def test_web_me_without_session_shows_guest(client):
+def test_web_me_without_session_redirects_to_login(client):
     me = client.get("/me")
-    assert me.status_code == 200
-    assert "用户名：guest" in me.data.decode()
+    assert me.status_code == 302
+    assert me.headers["Location"] == "/login"
 
 
-def test_invalid_cookie_falls_back_to_guest(client):
+def test_invalid_cookie_redirects_to_login(client):
     client.set_cookie("idle_share_token", "bogus")
     me = client.get("/me")
-    assert me.status_code == 200
-    assert "用户名：guest" in me.data.decode()
+    assert me.status_code == 302
+    assert me.headers["Location"] == "/login"
 
 
-def test_web_register_logs_in_and_logout_returns_to_guest(client):
+def test_web_register_logs_in_and_logout_requires_login_again(client):
     resp = client.post("/register", data={
         "username": "bob",
         "email": "bob@example.com",
@@ -116,7 +116,35 @@ def test_web_register_logs_in_and_logout_returns_to_guest(client):
     assert "用户名：bob" in client.get("/me").data.decode()
     resp = client.post("/logout")
     assert resp.status_code == 302
-    assert "用户名：guest" in client.get("/me").data.decode()
+    me = client.get("/me")
+    assert me.status_code == 302
+    assert me.headers["Location"] == "/login"
+
+
+def test_page_ignores_bearer_header(client):
+    token = register_api(client)
+    resp = client.get("/me", headers=auth_header(token))
+    assert resp.status_code == 302
+    assert resp.headers["Location"] == "/login"
+
+
+def test_api_ignores_cookie(client):
+    register_api(client)
+    client.post(
+        "/login", data={"username": "alice", "password": "secret123"}
+    )
+    resp = client.get("/api/items")
+    assert resp.status_code == 401
+
+
+def test_login_failure_renders_html_error(client):
+    register_api(client)
+    resp = client.post(
+        "/login", data={"username": "alice", "password": "wrong"}
+    )
+    assert resp.status_code == 401
+    assert resp.headers["Content-Type"].startswith("text/html")
+    assert "Invalid username or password" in resp.data.decode()
 
 
 def test_issuing_token_purges_expired_tokens(app, client):

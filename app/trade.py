@@ -9,12 +9,11 @@ from .utils import json_body, parse_int_arg, require_str
 
 def _notify(recipient_id, event_type, content,
             related_type, related_id):
-    actor_id = None
-    if "current_user" in g:
-        actor_id = g.current_user["id"]
-    if actor_id is not None:
+    # 匿名访客没有 actor，不发通知
+    actor = g.get("current_user")
+    if actor is not None:
         notify(
-            recipient_id, actor_id, event_type, content,
+            recipient_id, actor["id"], event_type, content,
             related_type, related_id,
         )
 

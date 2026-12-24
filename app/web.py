@@ -14,10 +14,7 @@ from .utils import parse_int_arg
 
 from .auth import (
     COOKIE_NAME,
-    bearer_token,
     clear_session_cookie,
-    get_current_user,
-    hash_password,
     issue_token,
     login_user,
     register_user,
@@ -26,7 +23,7 @@ from .auth import (
     set_session_cookie,
     user_for_token,
 )
-from .db import get_db, insert_returning_id
+from .db import get_db
 from .errors import APIError
 from .items import (
     TRADE_METHODS,
@@ -77,45 +74,72 @@ web_bp = Blueprint("web", __name__)
 # 上传文件名是随机 UUID，内容不再变化，可长期缓存
 UPLOAD_CACHE_SECONDS = 30 * 24 * 60 * 60
 
+# 公开路由白名单：其余页面（全部写操作与个人页面）都要求登录
+PUBLIC_WEB_ENDPOINTS = frozenset([
+    "web.index",
+    "web.item_detail",
+    "web.uploaded_file",
+    "web.login_page",
+    "web.login_submit",
+    "web.register_page",
+    "web.register_submit",
+])
 
-@web_bp.app_context_processor
-def inject_nav_user():
-    """Expose the logged-in user to every template (no guest fallback)."""
-    if "current_user" in g:
-        return {"nav_user": g.current_user}
-    token = bearer_token() or request.cookies.get(COOKIE_NAME)
-    return {"nav_user": user_for_token(token)}
 
+def current_user():
+    """Return the logged-in user of the session cookie, or None.
 
-def get_guest_user_id():
-    conn = get_db()
-    row = conn.execute(
-        "SELECT id FROM \"User\" WHERE username = 'guest'"
-    ).fetchone()
-    if row is not None:
-        return row["id"]
-    password = hash_password("guest")
-    user_id = insert_returning_id(
-        conn,
-        "INSERT INTO \"User\" (username, email, password)"
-        " VALUES ('guest', 'guest@example.com', ?)",
-        (password,),
-    )
-    conn.commit()
-    return user_id
+    Pages identify the user by the Cookie only; the API uses the
+    Authorization header (see app.auth.get_current_user).
+    """
+    if "current_user" not in g:
+        g.current_user = user_for_token(
+            request.cookies.get(COOKIE_NAME)
+        )
+    return g.current_user
 
 
 def current_user_id():
-    if "current_user" not in g:
-        if bearer_token() is not None:
-            g.current_user = get_current_user()
-        else:
-            user = user_for_token(request.cookies.get(COOKIE_NAME))
-            if user is not None:
-                g.current_user = user
-    if "current_user" in g:
-        return g.current_user["id"]
-    return get_guest_user_id()
+    user = current_user()
+    if user is None:
+        raise APIError(401, "Login required")
+    return user["id"]
+
+
+@web_bp.before_request
+def require_login_for_pages():
+    """Send anonymous visitors to the login page.
+
+    Public pages are listed in PUBLIC_WEB_ENDPOINTS; every other
+    route (all writes and all personal pages) needs a session, so
+    the service layer never has to answer an anonymous page
+    request with a JSON 401.
+    """
+    if request.endpoint in PUBLIC_WEB_ENDPOINTS:
+        return None
+    if current_user() is None:
+        return redirect("/login")
+    return None
+
+
+@web_bp.errorhandler(APIError)
+def render_page_error(error):
+    """Render business errors on page routes as HTML, not JSON."""
+    if request.endpoint == "web.login_submit":
+        template = "login.html"
+    elif request.endpoint == "web.register_submit":
+        template = "register.html"
+    else:
+        template = "error.html"
+    return render_template(
+        template, error=error.message
+    ), error.status_code
+
+
+@web_bp.app_context_processor
+def inject_nav_user():
+    """Expose the logged-in user to every template (None if anonymous)."""
+    return {"nav_user": current_user()}
 
 
 def trade_participants(trade_id):
@@ -766,6 +790,8 @@ def _render_trade_detail(conn, trade_id, error=None):
 @web_bp.route("/trades/<int:trade_id>", methods=["GET"])
 def trade_detail_page(trade_id):
     conn = get_db()
+    if current_user_id() not in trade_participants(trade_id):
+        raise APIError(403, "Not a participant of this trade")
     return _render_trade_detail(conn, trade_id)
 
 
@@ -775,10 +801,7 @@ def submit_trade_review(trade_id):
     data = _trade_detail_data(conn, trade_id)
     uid = current_user_id()
     if uid not in data["participants"]:
-        return _render_trade_detail(
-            conn, trade_id,
-            error="Only trade participants can review",
-        )
+        raise APIError(403, "Only trade participants can review")
     if data["trade"]["status"] != "已完成":
         return _render_trade_detail(
             conn, trade_id,

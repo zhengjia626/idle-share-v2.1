@@ -75,12 +75,12 @@ def setup_completed_trade(app, client):
     return token_owner, user_owner, token_requester, user_requester, trade_id
 
 
-def test_trade_detail_page_returns_200_and_shows_info(app, client):
-    token_owner, user_owner, token_requester, user_requester, trade_id = \
-        setup_completed_trade(app, client)
-    resp = client.get(
-        "/trades/%d" % trade_id, headers=auth_header(token_owner)
-    )
+def test_trade_detail_page_returns_200_and_shows_info(
+    app, client, web_login
+):
+    _, _, _, _, trade_id = setup_completed_trade(app, client)
+    web_login("alice")
+    resp = client.get("/trades/%d" % trade_id)
     assert resp.status_code == 200
     data = resp.data.decode()
     assert "交易详情" in data
@@ -89,18 +89,16 @@ def test_trade_detail_page_returns_200_and_shows_info(app, client):
     assert 'action="/trades/%d/review"' % trade_id in data
 
 
-def test_trade_detail_shows_trust_and_reviews(app, client):
-    token_owner, user_owner, token_requester, user_requester, trade_id = \
-        setup_completed_trade(app, client)
+def test_trade_detail_shows_trust_and_reviews(app, client, web_login):
+    _, _, token_requester, _, trade_id = setup_completed_trade(app, client)
     resp = client.post(
         "/api/trades/%d/reviews" % trade_id,
         json={"rating": 5, "comment": "great"},
         headers=auth_header(token_requester),
     )
     assert resp.status_code == 201
-    resp = client.get(
-        "/trades/%d" % trade_id, headers=auth_header(token_owner)
-    )
+    web_login("alice")
+    resp = client.get("/trades/%d" % trade_id)
     assert resp.status_code == 200
     data = resp.data.decode()
     assert "great" in data
@@ -108,50 +106,63 @@ def test_trade_detail_shows_trust_and_reviews(app, client):
     assert "1 条" in data
 
 
-def test_review_form_post_success_redirects(app, client):
-    token_owner, user_owner, token_requester, user_requester, trade_id = \
-        setup_completed_trade(app, client)
+def test_review_form_post_success_redirects(app, client, web_login):
+    _, _, _, _, trade_id = setup_completed_trade(app, client)
+    web_login("bob")
     resp = client.post(
         "/trades/%d/review" % trade_id,
         data={"rating": "5", "comment": "nice"},
-        headers=auth_header(token_requester),
     )
     assert resp.status_code == 302
     assert resp.headers["Location"].endswith("/trades/%d" % trade_id)
-    resp = client.get(
-        "/trades/%d" % trade_id, headers=auth_header(token_owner)
-    )
+    web_login("alice")
+    resp = client.get("/trades/%d" % trade_id)
     assert resp.status_code == 200
     data = resp.data.decode()
     assert "nice" in data
 
 
-def test_duplicate_review_shows_error(app, client):
-    token_owner, user_owner, token_requester, user_requester, trade_id = \
-        setup_completed_trade(app, client)
+def test_duplicate_review_shows_error(app, client, web_login):
+    _, _, token_requester, _, trade_id = setup_completed_trade(app, client)
     resp = client.post(
         "/api/trades/%d/reviews" % trade_id,
         json={"rating": 5},
         headers=auth_header(token_requester),
     )
     assert resp.status_code == 201
+    web_login("bob")
     resp = client.post(
         "/trades/%d/review" % trade_id,
         data={"rating": "4", "comment": "again"},
-        headers=auth_header(token_requester),
     )
     assert resp.status_code == 200
     data = resp.data.decode()
     assert "Already reviewed this trade" in data
 
 
-def test_guest_review_shows_error(app, client):
-    token_owner, user_owner, token_requester, user_requester, trade_id = \
-        setup_completed_trade(app, client)
+def test_anonymous_review_redirects_to_login(app, client):
+    _, _, _, _, trade_id = setup_completed_trade(app, client)
     resp = client.post(
         "/trades/%d/review" % trade_id,
         data={"rating": "5", "comment": "hi"},
     )
-    assert resp.status_code == 200
-    data = resp.data.decode()
-    assert "Only trade participants can review" in data
+    assert resp.status_code == 302
+    assert resp.headers["Location"] == "/login"
+
+
+def test_non_participant_cannot_view_or_review_trade(
+    app, client, web_login
+):
+    _, _, _, _, trade_id = setup_completed_trade(app, client)
+    register_user(client, "carol")
+    web_login("carol")
+    resp = client.get("/trades/%d" % trade_id)
+    assert resp.status_code == 403
+    assert resp.headers["Content-Type"].startswith("text/html")
+    assert "Not a participant of this trade" in resp.data.decode()
+    resp = client.post(
+        "/trades/%d/review" % trade_id,
+        data={"rating": "5", "comment": "hi"},
+    )
+    assert resp.status_code == 403
+    assert "Only trade participants can review" in resp.data.decode()

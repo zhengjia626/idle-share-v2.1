@@ -58,32 +58,40 @@ def test_item_detail_page_returns_200(app, client):
     assert b"Desk" in detail_resp.data
 
 
-def test_new_item_form_page_returns_200(app, client):
+def test_new_item_form_page_returns_200(client, web_login):
+    register_user(client)
+    web_login("alice")
     resp = client.get("/items/new")
     assert resp.status_code == 200
 
 
-def test_login_page_returns_200(app, client):
+def test_login_page_returns_200(client):
     resp = client.get("/login")
     assert resp.status_code == 200
 
 
-def test_register_page_returns_200(app, client):
+def test_register_page_returns_200(client):
     resp = client.get("/register")
     assert resp.status_code == 200
 
 
-def test_requests_page_returns_200(app, client):
+def test_requests_page_returns_200(client, web_login):
+    register_user(client)
+    web_login("alice")
     resp = client.get("/requests")
     assert resp.status_code == 200
 
 
-def test_trades_page_returns_200(app, client):
+def test_trades_page_returns_200(client, web_login):
+    register_user(client)
+    web_login("alice")
     resp = client.get("/trades")
     assert resp.status_code == 200
 
 
-def test_post_new_item_creates_and_redirects(app, client):
+def test_post_new_item_creates_and_redirects(app, client, web_login):
+    register_user(client)
+    web_login("alice")
     add_category(app)
     resp = client.post(
         "/items/new",

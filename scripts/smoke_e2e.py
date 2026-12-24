@@ -139,6 +139,22 @@ def step8(state, app, client):
     assert "trades" in body
 
 
+def step9(state, app, client):
+    # 页面只认 Cookie；此前的步骤都用 Bearer 头，客户端没有会话
+    resp = client.post(
+        "/items/new",
+        data={"name": "Anon", "category": "books",
+              "trade_method": "自提"},
+    )
+    assert resp.status_code == 302
+    assert resp.headers["Location"] == "/login"
+    resp = client.get("/me")
+    assert resp.status_code == 302
+    assert resp.headers["Location"] == "/login"
+    resp = client.get("/")
+    assert resp.status_code == 200
+
+
 steps = [
     ("register seller and buyer", step1),
     ("create category and item", step2),
@@ -149,6 +165,7 @@ steps = [
     ("notifications contain request_created and"
      " trade_completed", step7),
     ("seller me summary", step8),
+    ("anonymous page write requires login", step9),
 ]
 
 
@@ -161,7 +178,7 @@ def main():
             print("[FAIL] %s: %s" % (name, exc))
             sys.exit(1)
         print("[PASS] %s" % name)
-    print("SMOKE PASSED (8 checks)")
+    print("SMOKE PASSED (%d checks)" % len(steps))
 
 
 if __name__ == "__main__":

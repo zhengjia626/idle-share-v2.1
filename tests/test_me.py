@@ -113,9 +113,10 @@ def test_user_profile_columns_idempotent(tmp_path):
         assert "bio" in cols
 
 
-def test_me_page_returns_200(client):
-    token = register_user(client, "alice")
-    resp = client.get("/me", headers=auth_header(token))
+def test_me_page_returns_200(client, web_login):
+    register_user(client, "alice")
+    web_login("alice")
+    resp = client.get("/me")
     assert resp.status_code == 200
 
 

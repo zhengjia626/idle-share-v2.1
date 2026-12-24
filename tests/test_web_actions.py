@@ -57,8 +57,9 @@ def patch_trade_accept(client, token, trade_id):
     assert resp.status_code == 200
 
 
-def test_web_post_item_request_creates_request(app, client):
+def test_web_post_item_request_creates_request(app, client, web_login):
     token = register_user(client)
+    web_login("alice")
     add_category(app)
     item_id = create_item(client, token)
     resp = client.post(
@@ -66,42 +67,41 @@ def test_web_post_item_request_creates_request(app, client):
         data={"request_type": "交换", "trade_method": "自提"},
     )
     assert resp.status_code == 302
-    list_resp = client.get("/requests", headers=auth_header(token))
+    list_resp = client.get("/requests")
     assert list_resp.status_code == 200
     assert "待处理" in list_resp.data.decode()
 
 
-def test_web_request_respond_accept(app, client):
+def test_web_request_respond_accept(app, client, web_login):
     token = register_user(client)
+    web_login("alice")
     add_category(app)
     item_id = create_item(client, token)
     request_id = create_request(client, token, item_id)
     resp = client.post(
         "/requests/%d/respond" % request_id,
         data={"respond": "accept"},
-        headers=auth_header(token),
     )
     assert resp.status_code == 302
-    list_resp = client.get("/requests", headers=auth_header(token))
+    list_resp = client.get("/requests")
     assert "已接受" in list_resp.data.decode()
 
 
-def test_web_request_cancel(app, client):
+def test_web_request_cancel(app, client, web_login):
     token = register_user(client)
+    web_login("alice")
     add_category(app)
     item_id = create_item(client, token)
     request_id = create_request(client, token, item_id)
-    resp = client.post(
-        "/requests/%d/cancel" % request_id,
-        headers=auth_header(token),
-    )
+    resp = client.post("/requests/%d/cancel" % request_id)
     assert resp.status_code == 302
-    list_resp = client.get("/requests", headers=auth_header(token))
+    list_resp = client.get("/requests")
     assert "已取消" in list_resp.data.decode()
 
 
-def test_web_trade_complete(app, client):
+def test_web_trade_complete(app, client, web_login):
     token = register_user(client)
+    web_login("alice")
     add_category(app)
     item_id = create_item(client, token)
     request_id = create_request(client, token, item_id)
@@ -114,16 +114,15 @@ def test_web_trade_complete(app, client):
     trade_resp = client.get("/api/trades", headers=auth_header(token))
     trade_id = trade_resp.get_json()["data"][0]["id"]
     patch_trade_accept(client, token, trade_id)
-    resp = client.post(
-        "/trades/%d/complete" % trade_id, headers=auth_header(token)
-    )
+    resp = client.post("/trades/%d/complete" % trade_id)
     assert resp.status_code == 302
-    list_resp = client.get("/trades", headers=auth_header(token))
+    list_resp = client.get("/trades")
     assert "已完成" in list_resp.data.decode()
 
 
-def test_web_trade_cancel(app, client):
+def test_web_trade_cancel(app, client, web_login):
     token = register_user(client)
+    web_login("alice")
     add_category(app)
     item_id = create_item(client, token)
     request_id = create_request(client, token, item_id)
@@ -136,9 +135,7 @@ def test_web_trade_cancel(app, client):
     trade_resp = client.get("/api/trades", headers=auth_header(token))
     trade_id = trade_resp.get_json()["data"][0]["id"]
     patch_trade_accept(client, token, trade_id)
-    resp = client.post(
-        "/trades/%d/cancel" % trade_id, headers=auth_header(token)
-    )
+    resp = client.post("/trades/%d/cancel" % trade_id)
     assert resp.status_code == 302
-    list_resp = client.get("/trades", headers=auth_header(token))
+    list_resp = client.get("/trades")
     assert "已取消" in list_resp.data.decode()

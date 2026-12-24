@@ -296,4 +296,4 @@
 | POST | `/notifications/<int:nid>/reply` | 回复通知（form：content） |
 | GET | `/uploads/<filename>` | 已上传的物品图片（按上传目录提供，路径穿越返回 404） |
 
-访问控制：页面对未登录用户开放；页面身份优先级为 `Authorization` 头 > Cookie（`idle_share_token`）> guest；未提供有效令牌时身份回退为 guest 用户（`get_guest_user_id`），列表/详情页展示 guest 身份的数据。JSON API 与页面共用同一套权限校验（需求见 `docs/requirements/08-access-control.md`，设计见 `docs/design/15-access-control-and-uploads.md`）：物品编辑 / 下架 / 删除 / 上传图片仅发布者（非所有者返回 403 / 页面错误 "Not the item owner"）；请求响应仅目标物品发布者，取消与修改期望成交方式仅请求发起人；通知标记已读仅接收方；交易完成 / 取消与评价按参与资格校验。校验顺序为 404 → 403 → 409。编辑仅允许状态为"正常"的物品。
+访问控制：API 只认 `Authorization: Bearer` 头，页面只认会话 Cookie（`idle_share_token`），二者是同一身份的不同传输方式；不存在 guest 账号。页面在 `web` 蓝图的 `before_request` 中按公开路由白名单判定（`/`、`/items/<id>`、`/uploads/<文件名>`、`/login`、`/register` 及其表单），其余路由未登录时 302 到 `/login`；页面路由中的业务错误由蓝图错误处理器渲染为 HTML 并保留状态码。交易详情页仅交易参与者可见。JSON API 与页面共用同一套权限校验（需求见 `docs/requirements/08-access-control.md`，设计见 `docs/design/15-access-control-and-uploads.md`）：物品编辑 / 下架 / 删除 / 上传图片仅发布者（非所有者返回 403 / 页面错误 "Not the item owner"）；请求响应仅目标物品发布者，取消与修改期望成交方式仅请求发起人；通知标记已读仅接收方；交易完成 / 取消与评价按参与资格校验。校验顺序为 404 → 403 → 409。编辑仅允许状态为"正常"的物品。

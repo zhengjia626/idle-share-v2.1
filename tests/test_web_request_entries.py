@@ -61,10 +61,8 @@ def setup_pending_request(app, client):
     return token_seller, token_buyer, item_id
 
 
-def test_request_entries_batched_item_lookup(app, client):
-    token_seller, token_buyer, item_id = setup_pending_request(
-        app, client
-    )
+def test_request_entries_batched_item_lookup(app, client, web_login):
+    setup_pending_request(app, client)
     log = []
     real_get_db = web_module.get_db
 
@@ -83,7 +81,8 @@ def test_request_entries_batched_item_lookup(app, client):
     def fake_get_db():
         return SpyConnection(real_get_db())
 
+    web_login("buyer")
     with mock.patch.object(web_module, "get_db", fake_get_db):
-        resp = client.get("/requests", headers=auth_header(token_buyer))
+        resp = client.get("/requests")
     assert resp.status_code == 200
     assert all("WHERE id = ?" not in sql for sql in log)

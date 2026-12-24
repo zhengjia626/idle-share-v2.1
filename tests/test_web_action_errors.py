@@ -43,43 +43,53 @@ def create_pending_request(app, client):
     return req.get_json()["id"]
 
 
-def test_respond_missing_request_renders_error(client):
+def test_respond_missing_request_renders_error(client, web_login):
+    register_user(client, "alice")
+    web_login("alice")
     resp = client.post("/requests/999/respond", data={"respond": "accept"})
     assert resp.status_code == 200
     assert "Request not found" in resp.data.decode()
 
 
-def test_respond_invalid_value_renders_error(client):
+def test_respond_invalid_value_renders_error(client, web_login):
+    register_user(client, "alice")
+    web_login("alice")
     resp = client.post("/requests/1/respond", data={"respond": "bogus"})
     assert resp.status_code == 200
     assert "Invalid respond value" in resp.data.decode()
 
 
-def test_cancel_missing_request_renders_error(client):
+def test_cancel_missing_request_renders_error(client, web_login):
+    register_user(client, "alice")
+    web_login("alice")
     resp = client.post("/requests/999/cancel")
     assert resp.status_code == 200
     assert "Request not found" in resp.data.decode()
 
 
-def test_complete_missing_trade_renders_error(client):
+def test_complete_missing_trade_renders_error(client, web_login):
+    register_user(client, "alice")
+    web_login("alice")
     resp = client.post("/trades/999/complete")
     assert resp.status_code == 200
     assert "Trade not found" in resp.data.decode()
 
 
-def test_cancel_missing_trade_renders_error(client):
+def test_cancel_missing_trade_renders_error(client, web_login):
+    register_user(client, "alice")
+    web_login("alice")
     resp = client.post("/trades/999/cancel")
     assert resp.status_code == 200
     assert "Trade not found" in resp.data.decode()
 
 
-def test_respond_by_outsider_renders_error(app, client):
+def test_respond_by_outsider_renders_error(app, client, web_login):
     request_id = create_pending_request(app, client)
-    token_carol = register_user(client, "carol")
+    register_user(client, "carol")
+    web_login("carol")
     resp = client.post(
         "/requests/%d/respond" % request_id,
         data={"respond": "accept"},
-        headers=auth_header(token_carol),
     )
     assert resp.status_code == 200
     assert (

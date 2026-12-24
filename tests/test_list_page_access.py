@@ -87,76 +87,66 @@ def complete_trade(app, client, token, trade_id):
     assert resp.status_code == 200
 
 
-def test_requests_page_shows_own_requests(app, client):
-    token_seller, token_buyer, item_id, request_id = (
-        setup_pending_request(app, client)
-    )
-    resp = client.get("/requests", headers=auth_header(token_seller))
+def test_requests_page_shows_own_requests(app, client, web_login):
+    setup_pending_request(app, client)
+    web_login("seller")
+    resp = client.get("/requests")
     assert resp.status_code == 200
     data = resp.data.decode()
     assert "相机" in data
 
 
-def test_requests_page_outsider_sees_nothing(app, client):
+def test_requests_page_outsider_sees_nothing(app, client, web_login):
     setup_pending_request(app, client)
-    token_carol = register_user(client, "carol")
-    resp = client.get("/requests", headers=auth_header(token_carol))
+    register_user(client, "carol")
+    web_login("carol")
+    resp = client.get("/requests")
     assert resp.status_code == 200
     data = resp.data.decode()
     assert "暂无请求" in data
 
 
-def test_trades_page_shows_own_trades(app, client):
-    token_seller, token_buyer, item_id, request_id, trade_id = (
-        setup_accepted_request(app, client)
-    )
-    resp = client.get("/trades", headers=auth_header(token_seller))
+def test_trades_page_shows_own_trades(app, client, web_login):
+    setup_accepted_request(app, client)
+    web_login("seller")
+    resp = client.get("/trades")
     assert resp.status_code == 200
     data = resp.data.decode()
     assert "待处理" in data
 
 
-def test_trades_page_outsider_sees_nothing(app, client):
+def test_trades_page_outsider_sees_nothing(app, client, web_login):
     setup_accepted_request(app, client)
-    token_carol = register_user(client, "carol")
-    resp = client.get("/trades", headers=auth_header(token_carol))
+    register_user(client, "carol")
+    web_login("carol")
+    resp = client.get("/trades")
     assert resp.status_code == 200
     data = resp.data.decode()
     assert "暂无交易" in data
 
 
-def test_request_status_filter(app, client):
-    token_seller, token_buyer, item_id, request_id = (
-        setup_pending_request(app, client)
-    )
-    resp = client.get(
-        "/requests?status=待处理", headers=auth_header(token_seller)
-    )
+def test_request_status_filter(app, client, web_login):
+    setup_pending_request(app, client)
+    web_login("seller")
+    resp = client.get("/requests?status=待处理")
     assert resp.status_code == 200
     data = resp.data.decode()
     assert "相机" in data
-    resp = client.get(
-        "/requests?status=已接受", headers=auth_header(token_seller)
-    )
+    resp = client.get("/requests?status=已接受")
     assert resp.status_code == 200
     data = resp.data.decode()
     assert "暂无匹配记录" in data
 
 
-def test_trade_status_filter(app, client):
-    token_seller, token_buyer, item_id, request_id, trade_id = (
-        setup_accepted_request(app, client)
-    )
+def test_trade_status_filter(app, client, web_login):
+    token_seller, _, _, _, trade_id = setup_accepted_request(app, client)
     complete_trade(app, client, token_seller, trade_id)
-    resp = client.get(
-        "/trades?status=已完成", headers=auth_header(token_seller)
-    )
+    web_login("seller")
+    resp = client.get("/trades?status=已完成")
     assert resp.status_code == 200
     data = resp.data.decode()
     assert "已完成" in data
-    resp = client.get(
-        "/trades?status=待处理", headers=auth_header(token_seller)
-    )
+    resp = client.get("/trades?status=待处理")
     assert resp.status_code == 200
     data = resp.data.decode()
     assert "暂无匹配记录" in data

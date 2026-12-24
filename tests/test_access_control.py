@@ -296,36 +296,37 @@ def test_missing_resource_returns_404(client, parties, method, path):
 # --- 页面：按钮按角色、拒绝按钮、通知已读（验收 6、7、8） ---
 
 
-def test_requests_page_buttons_are_role_specific(client, parties):
+def test_requests_page_buttons_are_role_specific(
+    client, web_login, parties
+):
     request_id = parties["request_id"]
     cancel_action = '/requests/%d/cancel"' % request_id
 
-    seller_page = client.get(
-        "/requests", headers=auth_header(parties["seller"])
-    ).get_data(as_text=True)
+    web_login("seller")
+    seller_page = client.get("/requests").get_data(as_text=True)
     assert 'value="accept"' in seller_page
     assert 'value="reject"' in seller_page
     assert cancel_action not in seller_page
 
-    requester_page = client.get(
-        "/requests", headers=auth_header(parties["requester"])
-    ).get_data(as_text=True)
+    web_login("requester")
+    requester_page = client.get("/requests").get_data(as_text=True)
     assert cancel_action in requester_page
     assert 'value="accept"' not in requester_page
     assert 'value="reject"' not in requester_page
 
-    outsider_page = client.get(
-        "/requests", headers=auth_header(parties["outsider"])
-    ).get_data(as_text=True)
+    web_login("outsider")
+    outsider_page = client.get("/requests").get_data(as_text=True)
     assert 'value="accept"' not in outsider_page
     assert cancel_action not in outsider_page
 
 
-def test_web_reject_button_rejects_request(client, parties):
+def test_web_reject_button_rejects_request(
+    client, web_login, parties
+):
+    web_login("seller")
     resp = client.post(
         "/requests/%d/respond" % parties["request_id"],
         data={"respond": "reject"},
-        headers=auth_header(parties["seller"]),
     )
     assert resp.status_code == 302
     row = get_request(client, parties["seller"], parties["request_id"])
@@ -333,11 +334,11 @@ def test_web_reject_button_rejects_request(client, parties):
     assert trade_count(client, parties["seller"]) == 0
 
 
-def test_web_requester_cannot_respond(client, parties):
+def test_web_requester_cannot_respond(client, web_login, parties):
+    web_login("requester")
     resp = client.post(
         "/requests/%d/respond" % parties["request_id"],
         data={"respond": "accept"},
-        headers=auth_header(parties["requester"]),
     )
     assert resp.status_code == 200
     assert (
@@ -348,10 +349,10 @@ def test_web_requester_cannot_respond(client, parties):
     assert row["status"] == "待处理"
 
 
-def test_web_seller_cannot_cancel(client, parties):
+def test_web_seller_cannot_cancel(client, web_login, parties):
+    web_login("seller")
     resp = client.post(
         "/requests/%d/cancel" % parties["request_id"],
-        headers=auth_header(parties["seller"]),
     )
     assert resp.status_code == 200
     assert (
@@ -362,14 +363,14 @@ def test_web_seller_cannot_cancel(client, parties):
     assert row["status"] == "待处理"
 
 
-def test_web_non_recipient_cannot_mark_notification_read(client, parties):
+def test_web_non_recipient_cannot_mark_notification_read(
+    client, web_login, parties
+):
     headers = auth_header(parties["seller"])
     listing = client.get("/api/notifications", headers=headers)
     nid = listing.get_json()["data"][0]["id"]
-    page = client.post(
-        "/notifications/%d/read" % nid,
-        headers=auth_header(parties["requester"]),
-    )
+    web_login("requester")
+    page = client.post("/notifications/%d/read" % nid)
     assert page.status_code == 200
     assert (
         "Not the recipient of this notification"
@@ -377,7 +378,8 @@ def test_web_non_recipient_cannot_mark_notification_read(client, parties):
     )
     listing = client.get("/api/notifications", headers=headers)
     assert listing.get_json()["data"][0]["is_read"] == 0
-    resp = client.post("/notifications/%d/read" % nid, headers=headers)
+    web_login("seller")
+    resp = client.post("/notifications/%d/read" % nid)
     assert resp.status_code == 302
     listing = client.get("/api/notifications", headers=headers)
     assert listing.get_json()["data"][0]["is_read"] == 1
