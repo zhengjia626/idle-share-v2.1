@@ -19,7 +19,7 @@
 ├── .github/workflows/ci.yml  # CI（flake8 + pytest）
 ├── app.py                 # 启动入口（跨机绑定 / Basic Auth 配置）
 ├── requirements.txt
-├── app/                   # 应用代码（Flask 蓝图：auth / items / requests / trades / notifications / me / reviews / web）
+├── app/                   # 应用代码（Flask 蓝图：auth / items / requests / trades / notifications / messages / me / reviews / web）
 ├── templates/             # Jinja2 模板
 ├── static/                # 静态资源
 ├── scripts/               # 端到端冒烟脚本
@@ -61,5 +61,5 @@ Claude 独立完成全流程，无需派单或审批：
 
 - 定位：**单机原型 / 演示**。数据存储为 SQLite 单进程（`python app.py`），不面向多实例部署。
 - 冻结方向：PostgreSQL、gunicorn、多实例部署、SQLite → PostgreSQL 数据搬家。现有相关代码、脚本、测试与 CI job 保留但只做维持，不再投入；双后端兼容层停止演进。
-- 阶段：需求与设计已落盘（docs/requirements、docs/design），核心功能（物品发布/浏览/管理、交换与成交请求、交易状态流转、站内通知、个人中心、评价与信任）已实现。
-- 下一步：登录态统一（去掉 guest 回退、写操作必须登录）→ 明确「交换」与「成交」语义 → 请求级协商对话。
+- 阶段：需求与设计已落盘（docs/requirements、docs/design）。已实现：物品发布/浏览/管理（含图片上传）、交换（以物易物）与成交（直接申领）请求、交易状态流转、站内通知与请求级协商对话、个人中心、评价与信任。页面写操作与个人页面要求登录，没有 guest 账号；交易完成由任一参与方确认。
+- 下一步：按单机演示需要继续打磨体验；不做多实例与 PostgreSQL 演进。

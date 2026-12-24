@@ -41,7 +41,7 @@
 
 - 单元测试（假连接断言 SQL 形态）：占位符转换、`%` 转义、`_pg_schema()` 转换、`insert_returning_id` 两端行为、完整性异常元组、迁移脚本游标与序列重置。
 - 守卫测试：扫描 `app/*.py`，禁止出现未加引号的 `User` 表引用；迁移脚本表清单覆盖 SCHEMA 全部表。
-- 回归：SQLite 全量测试与冒烟保持全绿（240 passed，flake8 无报错）。
+- 回归：SQLite 全量测试与冒烟保持全绿。
 - 真实 PostgreSQL 端到端验证：CI `postgres-e2e` job 使用 `postgres:16` 执行 `scripts/pg_e2e_smoke.py`，覆盖数据搬家与 PG 后端冒烟（本机未单独起 PG 实跑，以 CI 结果为准）。
 
 ## 已知差异（PostgreSQL vs SQLite）

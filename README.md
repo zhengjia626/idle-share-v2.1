@@ -4,7 +4,9 @@
 
 ## 状态
 
-功能已覆盖：物品发布/浏览/管理（编辑、下架、删除、图片上传）、交换与成交请求、交易状态流转、站内通知、个人中心、评价与信任；提供 Web 页面与 `/api` JSON 接口。物品管理与请求操作按角色鉴权（见 `docs/requirements/08-access-control.md`）。
+功能已覆盖：物品发布/浏览/管理（编辑、下架、删除、图片上传）、交换（以物易物，需指定交换物）与成交（直接申领）请求、交易状态流转、站内通知与请求级协商对话、个人中心、评价与信任；提供 Web 页面与 `/api` JSON 接口。
+
+页面写操作与个人页面要求登录（没有 guest 账号）；物品管理、请求操作与协商线程按角色鉴权（见 `docs/requirements/08-access-control.md`、`docs/requirements/04-notifications.md`）。
 
 定位为单机原型 / 演示：数据存储为 SQLite 单进程。PostgreSQL、gunicorn、多实例与数据搬家方向已冻结（相关代码、脚本与 CI job 保留，不再投入），见 CLAUDE.md「当前状态」。
 
@@ -17,7 +19,7 @@
 
 - `docs/requirements/` — 需求文档
 - `docs/design/` — 设计文档与 ADR
-- `app/` — 应用代码（Flask 应用：auth / items / requests / trades / notifications / me / reviews / web）
+- `app/` — 应用代码（Flask 应用：auth / items / requests / trades / notifications / messages / me / reviews / web）
 - `templates/` — Jinja2 模板
 - `static/` — 静态资源
 - `tests/` — 测试（pytest；`scripts/smoke_e2e.py` 为端到端冒烟）
