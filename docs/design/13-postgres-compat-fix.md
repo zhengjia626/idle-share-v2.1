@@ -1,5 +1,7 @@
 # ADR: PostgreSQL 后端兼容层修复
 
+> **已冻结**：本方向（PostgreSQL / 多实例 / gunicorn / 数据搬家）不再投入，仅保留现有代码与 CI job 维持可用。项目定位见 CLAUDE.md「当前状态」。
+
 对应 `docs/design/09-postgres-migration-adr.md` 的实施补齐。
 
 ## 背景

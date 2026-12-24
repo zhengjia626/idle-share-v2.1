@@ -1,5 +1,7 @@
 # ADR: 生产部署 —— WSGI 服务器
 
+> **已冻结**：本方向（PostgreSQL / 多实例 / gunicorn / 数据搬家）不再投入，仅保留现有代码与 CI job 维持可用。项目定位见 CLAUDE.md「当前状态」。
+
 ## 背景
 
 - 当前仅 `app.py` 的 `app.run()`（Flask 开发服务器），不适合生产。

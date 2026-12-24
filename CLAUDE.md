@@ -47,7 +47,7 @@ Claude 独立完成全流程，无需派单或审批：
 ## 4. 技术约定
 
 - 技术栈：由设计阶段确定并写入 `docs/design/`，确定前不要假设。
-- Python 解释器：使用仓库内 `.venv/bin/python`（创建后固定绝对路径），禁止系统 `python3`（缺依赖、版本不一致）。当前要求 Python 3.12+（见 `docs/design/11-tech-stack-evaluation.md`）。
+- Python 解释器：使用仓库内 `.venv/bin/python`（创建后固定绝对路径），禁止系统 `python3`（缺依赖、版本不一致）。当前要求 Python 3.12+（见 `docs/design/00-tech-stack-adr.md`）。
 - CI：`.github/workflows/ci.yml`（push / PR 触发，flake8 + pytest）。
 
 ## 5. 验收口径（每轮提交前自检）
@@ -59,5 +59,7 @@ Claude 独立完成全流程，无需派单或审批：
 
 ## 6. 当前状态
 
-- 阶段：需求与设计已落盘（docs/requirements、docs/design），核心功能（物品发布/浏览/管理、交换与成交请求、交易状态流转、站内通知、个人中心、评价与信任）已实现，测试与冒烟全绿。
-- 下一步：持续迭代——按需补充缺口、性能优化与多实例部署演进。
+- 定位：**单机原型 / 演示**。数据存储为 SQLite 单进程（`python app.py`），不面向多实例部署。
+- 冻结方向：PostgreSQL、gunicorn、多实例部署、SQLite → PostgreSQL 数据搬家。现有相关代码、脚本、测试与 CI job 保留但只做维持，不再投入；双后端兼容层停止演进。
+- 阶段：需求与设计已落盘（docs/requirements、docs/design），核心功能（物品发布/浏览/管理、交换与成交请求、交易状态流转、站内通知、个人中心、评价与信任）已实现。
+- 下一步：登录态统一（去掉 guest 回退、写操作必须登录）→ 明确「交换」与「成交」语义 → 请求级协商对话。

@@ -1,5 +1,7 @@
 # ADR: 多实例部署演进 —— SQLite 迁移 PostgreSQL
 
+> **已冻结**：本方向（PostgreSQL / 多实例 / gunicorn / 数据搬家）不再投入，仅保留现有代码与 CI job 维持可用。项目定位见 CLAUDE.md「当前状态」。
+
 ## 背景
 
 当前架构（技术栈 ADR D2）使用 SQLite 文件存储，天然受单实例/单写者限制：
