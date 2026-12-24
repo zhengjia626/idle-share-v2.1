@@ -211,7 +211,8 @@ def test_upload_item_image_success(app, client):
     add_category(app)
     resp = create_item(client, token)
     item_id = resp.get_json()["id"]
-    data = {"image": (io.BytesIO(b"pngdata"), "photo.png")}
+    png = b"\x89PNG\r\n\x1a\n" + b"pngdata"
+    data = {"image": (io.BytesIO(png), "photo.png")}
     resp = client.post(
         "/api/items/%d/images" % item_id,
         data=data,
@@ -221,7 +222,7 @@ def test_upload_item_image_success(app, client):
     assert resp.status_code == 201
     body = resp.get_json()
     assert len(body["images"]) == 2
-    assert body["images"][1].startswith("uploads/")
+    assert body["images"][1].startswith("/uploads/")
 
 
 def test_upload_item_image_invalid_ext(app, client):

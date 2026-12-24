@@ -82,4 +82,7 @@ def test_respond_by_outsider_renders_error(app, client):
         headers=auth_header(token_carol),
     )
     assert resp.status_code == 200
-    assert "Not a participant of this request" in resp.data.decode()
+    assert (
+        "Only the item owner can respond to this request"
+        in resp.data.decode()
+    )

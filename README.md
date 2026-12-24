@@ -4,7 +4,7 @@
 
 ## 状态
 
-功能已覆盖：物品发布/浏览/管理（编辑、下架、删除）、交换与成交请求、交易状态流转、站内通知、个人中心、评价与信任；提供 Web 页面与 `/api` JSON 接口。
+功能已覆盖：物品发布/浏览/管理（编辑、下架、删除、图片上传）、交换与成交请求、交易状态流转、站内通知、个人中心、评价与信任；提供 Web 页面与 `/api` JSON 接口。物品管理与请求操作按角色鉴权（见 `docs/requirements/08-access-control.md`）。
 
 数据存储默认 SQLite，可通过 `DATABASE` 配置指向 PostgreSQL DSN
 （`postgresql://` / `postgres://`），并可用
@@ -67,6 +67,6 @@ IDLE_SHARE_UPLOAD_DIR=/var/lib/idle-share/uploads \
 
 ## 一键验收
 
-- `.venv/bin/python -m pytest -q` → 202 passed
+- `.venv/bin/python -m pytest -q` → 240 passed
 - `.venv/bin/flake8 app tests scripts` → 零报错
 - `.venv/bin/python scripts/smoke_e2e.py` → SMOKE PASSED (8 checks)

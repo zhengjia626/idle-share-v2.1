@@ -119,3 +119,14 @@ def test_app_sql_never_references_unquoted_user_table():
             if pattern.search(line):
                 offenders.append("%s:%d" % (path.name, number))
     assert offenders == []
+
+
+def test_normalize_item_image_urls_is_postgres_safe():
+    conn = RecordingConnection()
+    db_module._normalize_item_image_urls(db_module.PgDbProxy(conn))
+    sql, params = conn._cursor.calls[0]
+    assert sql == (
+        "UPDATE ItemImage SET url = '/' || url"
+        " WHERE url LIKE 'uploads/%%'"
+    )
+    assert params == ()

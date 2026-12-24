@@ -1,4 +1,13 @@
-from flask import Blueprint, abort, g, redirect, render_template, request
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    g,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+)
 from urllib.parse import urlencode
 
 from .utils import parse_int_arg
@@ -24,6 +33,7 @@ from .items import (
     archive_item_by_id,
     delete_item_by_id,
     insert_new_item,
+    owned_item_row,
     query_items,
     serialize_item,
     serialize_items,
@@ -33,11 +43,11 @@ from .requests import (
     serialize_request,
     create_request_for_user,
     set_request_status,
-    fetch_request,
     REQUEST_TYPES,
     REQUEST_STATUSES,
 )
 from .notifications import (
+    fetch_notification,
     list_notifications_for,
     mark_notification_read,
     reply_to_notification,
@@ -63,6 +73,9 @@ from .reviews import (
 )
 
 web_bp = Blueprint("web", __name__)
+
+# 上传文件名是随机 UUID，内容不再变化，可长期缓存
+UPLOAD_CACHE_SECONDS = 30 * 24 * 60 * 60
 
 
 @web_bp.app_context_processor
@@ -105,19 +118,6 @@ def current_user_id():
     return get_guest_user_id()
 
 
-def request_participants(request_id):
-    conn = get_db()
-    row = fetch_request(conn, request_id)
-    if row is None:
-        raise APIError(404, "Request not found")
-    item = conn.execute(
-        "SELECT seller_id FROM Item WHERE id = ?",
-        (row["target_item_id"],),
-    ).fetchone()
-    seller_id = item["seller_id"] if item is not None else None
-    return (row["from_user_id"], seller_id)
-
-
 def trade_participants(trade_id):
     conn = get_db()
     row = fetch_trade(conn, trade_id)
@@ -136,13 +136,6 @@ def trade_participants(trade_id):
     ).fetchone()
     seller_id = item["seller_id"] if item is not None else None
     return (req["from_user_id"], seller_id)
-
-
-def check_request_access(request_id):
-    uid = current_user_id()
-    participants = request_participants(request_id)
-    if uid not in participants:
-        raise APIError(403, "Not a participant of this request")
 
 
 def check_trade_access(trade_id):
@@ -171,22 +164,35 @@ def _request_entries(user_id, status=None):
     ).fetchall()
     data = []
     target_ids = sorted({row["target_item_id"] for row in rows})
-    item_names = {}
+    item_info = {}
     if target_ids:
         placeholders = ",".join("?" for _ in target_ids)
         query = (
-            "SELECT id, name FROM Item"
+            "SELECT id, name, seller_id FROM Item"
             " WHERE id IN (%s)" % placeholders
         )
         for row in conn.execute(query, target_ids):
-            item_names[row["id"]] = row["name"]
+            item_info[row["id"]] = (row["name"], row["seller_id"])
     for row in rows:
         entry = serialize_request(row)
-        entry["target_item_name"] = item_names.get(
-            row["target_item_id"], ""
+        name, seller_id = item_info.get(
+            row["target_item_id"], ("", None)
         )
+        entry["target_item_name"] = name
+        entry["can_respond"] = seller_id == user_id
+        entry["can_cancel"] = row["from_user_id"] == user_id
         data.append(entry)
     return data
+
+
+def _render_requests_error(user_id, message):
+    return render_template(
+        "requests.html",
+        requests=_request_entries(user_id),
+        status="",
+        statuses=REQUEST_STATUSES,
+        error=message,
+    )
 
 
 def _trade_entries(user_id, status=None):
@@ -296,6 +302,17 @@ def item_detail(item_id):
     return render_template("item_detail.html", item=data)
 
 
+@web_bp.route("/uploads/<path:filename>", methods=["GET"])
+def uploaded_file(filename):
+    """Serve an uploaded item image; traversal is rejected with 404."""
+    response = send_from_directory(
+        current_app.config["UPLOAD_FOLDER"], filename,
+        max_age=UPLOAD_CACHE_SECONDS,
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 @web_bp.route("/items/new", methods=["GET"])
 def new_item_page():
     conn = get_db()
@@ -334,18 +351,6 @@ def _my_items_for(user_id):
     return serialize_items(conn, rows)
 
 
-def _owned_item_row(item_id, user_id):
-    conn = get_db()
-    row = conn.execute(
-        "SELECT * FROM Item WHERE id = ?", (item_id,)
-    ).fetchone()
-    if row is None:
-        raise APIError(404, "Item not found")
-    if row["seller_id"] != user_id:
-        raise APIError(403, "Not the item owner")
-    return row
-
-
 def _render_my_items_error(user_id, message):
     return render_template(
         "my_items.html",
@@ -366,7 +371,7 @@ def my_items_page():
 def edit_item_page(item_id):
     user_id = current_user_id()
     try:
-        row = _owned_item_row(item_id, user_id)
+        row = owned_item_row(get_db(), item_id, user_id)
         if row["status"] != "正常":
             raise APIError(409, "Only active items can be edited")
         data = serialize_item(get_db(), row)
@@ -385,7 +390,7 @@ def edit_item_page(item_id):
 def update_item_page(item_id):
     user_id = current_user_id()
     try:
-        row = _owned_item_row(item_id, user_id)
+        row = owned_item_row(get_db(), item_id, user_id)
         if row["status"] != "正常":
             raise APIError(409, "Only active items can be edited")
         data = {
@@ -401,7 +406,7 @@ def update_item_page(item_id):
         if data["trade_method"] not in TRADE_METHODS:
             raise APIError(400, "Invalid trade_method")
         conn = get_db()
-        update_item_fields(conn, item_id, data)
+        update_item_fields(conn, item_id, data, user_id)
     except APIError as e:
         return _render_my_items_error(user_id, e.message)
     return redirect("/items/%d" % item_id)
@@ -411,9 +416,9 @@ def update_item_page(item_id):
 def archive_item_page(item_id):
     user_id = current_user_id()
     try:
-        _owned_item_row(item_id, user_id)
+        owned_item_row(get_db(), item_id, user_id)
         conn = get_db()
-        archive_item_by_id(conn, item_id)
+        archive_item_by_id(conn, item_id, user_id)
     except APIError as e:
         return _render_my_items_error(user_id, e.message)
     return redirect("/items/mine")
@@ -423,9 +428,9 @@ def archive_item_page(item_id):
 def delete_item_page(item_id):
     user_id = current_user_id()
     try:
-        _owned_item_row(item_id, user_id)
+        owned_item_row(get_db(), item_id, user_id)
         conn = get_db()
-        delete_item_by_id(conn, item_id)
+        delete_item_by_id(conn, item_id, user_id)
     except APIError as e:
         return _render_my_items_error(user_id, e.message)
     return redirect("/items/mine")
@@ -519,12 +524,20 @@ def notifications_page():
 
 @web_bp.route("/notifications/<int:nid>/read", methods=["POST"])
 def mark_notification_read_page(nid):
+    user_id = current_user_id()
     try:
+        row = fetch_notification(get_db(), nid)
+        if row is None:
+            raise APIError(404, "Notification not found")
+        if row["recipient_id"] != user_id:
+            raise APIError(
+                403, "Not the recipient of this notification"
+            )
         mark_notification_read(nid)
     except APIError as e:
         return render_template(
             "notifications.html",
-            notifications=list_notifications_for(current_user_id()),
+            notifications=list_notifications_for(user_id),
             error=e.message,
         )
     return redirect("/notifications")
@@ -600,36 +613,30 @@ def create_request_page(item_id):
 
 @web_bp.route("/requests/<int:request_id>/respond", methods=["POST"])
 def respond_request_page(request_id):
+    user_id = current_user_id()
     respond = request.form.get("respond", "")
     if respond not in ("accept", "reject"):
-        return render_template(
-            "requests.html", requests=_request_entries(current_user_id()),
-            error="Invalid respond value",
+        return _render_requests_error(
+            user_id, "Invalid respond value"
         )
     try:
-        check_request_access(request_id)
         set_request_status(
             request_id,
             "已接受" if respond == "accept" else "已拒绝",
+            user_id,
         )
     except APIError as e:
-        return render_template(
-            "requests.html", requests=_request_entries(current_user_id()),
-            error=e.message,
-        )
+        return _render_requests_error(user_id, e.message)
     return redirect("/requests")
 
 
 @web_bp.route("/requests/<int:request_id>/cancel", methods=["POST"])
 def cancel_request_page(request_id):
+    user_id = current_user_id()
     try:
-        check_request_access(request_id)
-        set_request_status(request_id, "已取消")
+        set_request_status(request_id, "已取消", user_id)
     except APIError as e:
-        return render_template(
-            "requests.html", requests=_request_entries(current_user_id()),
-            error=e.message,
-        )
+        return _render_requests_error(user_id, e.message)
     return redirect("/requests")
 
 

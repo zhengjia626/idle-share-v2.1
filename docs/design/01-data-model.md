@@ -70,6 +70,8 @@
 
 外键：item_id → Item.id。
 
+说明：上传文件（`POST /api/items/{id}/images`）的 `url` 为根相对路径 `/uploads/<文件名>`，由 `GET /uploads/<文件名>` 提供；URL 形式登记的图片仍为完整 URL。存量 `uploads/<文件名>` 记录在应用启动时规范化为 `/uploads/<文件名>`（`app/db.py` 的 `_normalize_item_image_urls`）。
+
 ### 2.5 ExchangeRequest
 
 | 字段 | 类型 | 约束 |

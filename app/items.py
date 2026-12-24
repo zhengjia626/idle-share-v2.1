@@ -12,6 +12,11 @@ item_bp = Blueprint("items", __name__, url_prefix="/api/items")
 
 TRADE_METHODS = ("自提", "邮寄", "线下交换")
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
+# 文件头签名：上传文件的扩展名必须与内容一致
+IMAGE_SIGNATURES = {
+    "jpg": b"\xff\xd8\xff",
+    "png": b"\x89PNG\r\n\x1a\n",
+}
 
 
 def serialize_item(conn, item):
@@ -37,6 +42,31 @@ def valid_image_url(url):
         return False
     lowered = url.lower()
     return lowered.endswith(".jpg") or lowered.endswith(".png")
+
+
+def image_extension(filename):
+    """Return 'jpg' or 'png' for a supported file name, else None."""
+    lowered = (filename or "").lower()
+    for ext in IMAGE_SIGNATURES:
+        if lowered.endswith("." + ext):
+            return ext
+    return None
+
+
+def owned_item_row(conn, item_id, user_id):
+    """Return the item when the given user published it.
+
+    Raises 404 when the item does not exist and 403 for any other
+    user, so API and page handlers share one ownership check.
+    """
+    row = conn.execute(
+        "SELECT * FROM Item WHERE id = ?", (item_id,)
+    ).fetchone()
+    if row is None:
+        raise APIError(404, "Item not found")
+    if row["seller_id"] != user_id:
+        raise APIError(403, "Not the item owner")
+    return row
 
 
 def insert_new_item(data, seller_id):
@@ -167,18 +197,24 @@ def upload_item_image(item_id):
     ).fetchone()
     if row is None:
         raise APIError(404, "Item not found")
+    if row["seller_id"] != g.current_user["id"]:
+        raise APIError(403, "Not the item owner")
     file = request.files.get("image")
     if file is None or file.filename == "":
         raise APIError(400, "No file part")
-    filename = os.path.basename(file.filename or "")
-    if not (filename.endswith(".jpg") or filename.endswith(".png")):
+    ext = image_extension(os.path.basename(file.filename or ""))
+    if ext is None:
         raise APIError(
             422, "Invalid image file; only jpg or png is supported"
         )
-    data = file.read()
+    # 只多读 1 字节即可判断超限，避免把超大文件整体读入内存
+    data = file.read(MAX_IMAGE_SIZE + 1)
     if len(data) > MAX_IMAGE_SIZE:
         raise APIError(422, "Image exceeds 5MB limit")
-    ext = filename.rsplit(".", 1)[-1]
+    if not data.startswith(IMAGE_SIGNATURES[ext]):
+        raise APIError(
+            422, "File content is not a valid %s image" % ext
+        )
     stored_name = "%s.%s" % (uuid.uuid4().hex, ext)
     upload_folder = current_app.config["UPLOAD_FOLDER"]
     os.makedirs(upload_folder, exist_ok=True)
@@ -186,7 +222,7 @@ def upload_item_image(item_id):
         f.write(data)
     conn.execute(
         "INSERT INTO ItemImage (item_id, url) VALUES (?, ?)",
-        (item_id, "uploads/" + stored_name),
+        (item_id, "/uploads/" + stored_name),
     )
     conn.commit()
     item = conn.execute(
@@ -228,7 +264,7 @@ def get_item(item_id):
     return jsonify(serialize_item(conn, row))
 
 
-def update_item_fields(conn, item_id, data):
+def update_item_fields(conn, item_id, data, user_id):
     allowed = ("name", "category", "description", "trade_method")
     if not any(field in data for field in allowed):
         raise APIError(400, "No updatable fields provided")
@@ -237,6 +273,8 @@ def update_item_fields(conn, item_id, data):
     ).fetchone()
     if row is None:
         raise APIError(404, "Item not found")
+    if row["seller_id"] != user_id:
+        raise APIError(403, "Not the item owner")
     updates = {}
     if "name" in data:
         updates["name"] = require_str(data, "name")
@@ -272,12 +310,8 @@ def update_item_fields(conn, item_id, data):
     return row
 
 
-def archive_item_by_id(conn, item_id):
-    row = conn.execute(
-        "SELECT * FROM Item WHERE id = ?", (item_id,)
-    ).fetchone()
-    if row is None:
-        raise APIError(404, "Item not found")
+def archive_item_by_id(conn, item_id, user_id):
+    row = owned_item_row(conn, item_id, user_id)
     if row["status"] != "正常":
         raise APIError(409, "Only active items can be archived")
     conn.execute(
@@ -290,12 +324,8 @@ def archive_item_by_id(conn, item_id):
     return row
 
 
-def delete_item_by_id(conn, item_id):
-    row = conn.execute(
-        "SELECT * FROM Item WHERE id = ?", (item_id,)
-    ).fetchone()
-    if row is None:
-        raise APIError(404, "Item not found")
+def delete_item_by_id(conn, item_id, user_id):
+    row = owned_item_row(conn, item_id, user_id)
     conn.execute(
         "DELETE FROM ItemImage WHERE item_id = ?", (item_id,)
     )
@@ -309,7 +339,9 @@ def delete_item_by_id(conn, item_id):
 def update_item(item_id):
     data = json_body()
     conn = get_db()
-    row = update_item_fields(conn, item_id, data)
+    row = update_item_fields(
+        conn, item_id, data, g.current_user["id"]
+    )
     return jsonify(serialize_item(conn, row))
 
 
@@ -317,7 +349,7 @@ def update_item(item_id):
 @token_required
 def archive_item(item_id):
     conn = get_db()
-    row = archive_item_by_id(conn, item_id)
+    row = archive_item_by_id(conn, item_id, g.current_user["id"])
     return jsonify(serialize_item(conn, row))
 
 
@@ -325,5 +357,5 @@ def archive_item(item_id):
 @token_required
 def delete_item(item_id):
     conn = get_db()
-    delete_item_by_id(conn, item_id)
+    delete_item_by_id(conn, item_id, g.current_user["id"])
     return jsonify({"deleted": True})

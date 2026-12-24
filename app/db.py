@@ -211,6 +211,19 @@ def _init_db_postgres(connection):
     connection.commit()
 
 
+def _normalize_item_image_urls(connection):
+    """Make legacy relative upload URLs root-relative (idempotent).
+
+    Uploads used to be stored as ``uploads/<name>``; they are served
+    at ``/uploads/<name>`` now, so the leading slash is added on
+    startup.  ``||`` is standard SQL on both SQLite and PostgreSQL.
+    """
+    connection.execute(
+        "UPDATE ItemImage SET url = '/' || url"
+        " WHERE url LIKE 'uploads/%'"
+    )
+
+
 def init_db(connection):
     if isinstance(connection, PgDbProxy):
         _init_db_postgres(connection)
@@ -218,6 +231,8 @@ def init_db(connection):
         connection.executescript(SCHEMA)
         _ensure_user_profile_columns(connection)
         connection.commit()
+    _normalize_item_image_urls(connection)
+    connection.commit()
 
 
 def get_db():

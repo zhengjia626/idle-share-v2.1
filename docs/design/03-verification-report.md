@@ -2,7 +2,7 @@
 
 本报告核对三个 SRS（物品发布与浏览 / 交换与成交请求 / 交易状态与订单）中的可量化验收标准，对照测试套件验证。
 
-测试套件：`.venv/bin/python -m pytest -q` → 165 passed；`.venv/bin/python -m flake8 app tests` → 无错误。
+测试套件：`.venv/bin/python -m pytest -q` → 240 passed；`.venv/bin/python -m flake8 app tests scripts` → 无错误。
 
 ## 01 物品发布与浏览（docs/requirements/01-publish-browse.md）
 
@@ -38,3 +38,7 @@
 ## 4-6 增量模块（消息通知 / 个人中心与评价）
 
 模块 4（站内消息通知）、5（个人中心与账户）、6（评价与信任）的需求文档分别落在 `docs/requirements/04-notifications.md`、`05-me.md`、`06-reviews.md`，端点契约见 `docs/design/02-api-contract.md` 第 4 节（E17–E26）。测试覆盖：通知列表/已读/回复（`tests/test_notifications.py`）、个人资料更新与聚合视图（`tests/test_me.py`）、评价创建/列表/信任度（`tests/test_reviews.py`）、请求与交易页面状态筛选（`tests/test_list_page_access.py`）。
+
+## 08 访问控制与图片上传（docs/requirements/08-access-control.md）
+
+验收标准 1–14 由 `tests/test_access_control.py` 逐条覆盖：物品管理越权（403 且数据不变）、请求响应/取消/改成交方式越权（403 且请求不变、未创建交易）、资源不存在 404、权限先于状态校验、页面按钮按角色显示、页面「拒绝」、页面通知已读越权、上传图片可访问（`Content-Type` 与 `nosniff`）、大写扩展名、伪装扩展名、其它扩展名、路径穿越 404、存量 URL 规范化（重复启动幂等）。5MB 上限沿用 `tests/test_items.py::test_upload_item_image_too_large`。

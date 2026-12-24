@@ -27,15 +27,17 @@
     <td>{{ r.created_at }}</td>
     <td>
     {% if r.status == "待处理" %}
+      {% if r.can_respond %}
       <form method="post" action="/requests/{{ r.id }}/respond">
-        <input type="hidden" name="respond" value="accept">
-        <button>接受</button>
-        <input type="hidden" name="respond" value="reject">
-        <button>拒绝</button>
+        <button type="submit" name="respond" value="accept">接受</button>
+        <button type="submit" name="respond" value="reject">拒绝</button>
       </form>
+      {% endif %}
+      {% if r.can_cancel %}
       <form method="post" action="/requests/{{ r.id }}/cancel">
-        <button>取消</button>
+        <button type="submit">取消</button>
       </form>
+      {% endif %}
     {% endif %}
     </td>
   </tr>

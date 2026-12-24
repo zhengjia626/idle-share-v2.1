@@ -56,10 +56,31 @@ def fetch_request(conn, request_id):
     ).fetchone()
 
 
-def get_pending_request(conn, request_id):
+def get_pending_request_for_requester(conn, request_id, user_id):
+    """Pending request that the given user initiated."""
     row = fetch_request(conn, request_id)
     if row is None:
         raise APIError(404, "Request not found")
+    if row["from_user_id"] != user_id:
+        raise APIError(403, "Only the requester can change this request")
+    if row["status"] != "待处理":
+        raise APIError(409, "Request is not pending")
+    return row
+
+
+def get_pending_request_for_seller(conn, request_id, user_id):
+    """Pending request on an item published by the given user."""
+    row = fetch_request(conn, request_id)
+    if row is None:
+        raise APIError(404, "Request not found")
+    item = conn.execute(
+        "SELECT seller_id FROM Item WHERE id = ?",
+        (row["target_item_id"],),
+    ).fetchone()
+    if item is None or item["seller_id"] != user_id:
+        raise APIError(
+            403, "Only the item owner can respond to this request"
+        )
     if row["status"] != "待处理":
         raise APIError(409, "Request is not pending")
     return row
@@ -105,9 +126,18 @@ def create_request_for_user(
     return row
 
 
-def set_request_status(request_id, new_status):
+def set_request_status(request_id, new_status, user_id):
+    """Move a pending request to a new status on behalf of a user.
+
+    Accepting and rejecting are reserved for the owner of the target
+    item; cancelling is reserved for the user who initiated the
+    request.  The role check runs before the state check.
+    """
     conn = get_db()
-    get_pending_request(conn, request_id)
+    if new_status == "已取消":
+        get_pending_request_for_requester(conn, request_id, user_id)
+    else:
+        get_pending_request_for_seller(conn, request_id, user_id)
     conn.execute(
         "UPDATE ExchangeRequest SET status = ? WHERE id = ?",
         (new_status, request_id),
@@ -174,7 +204,9 @@ def update_request(request_id):
     if trade_method not in TRADE_METHODS:
         raise APIError(400, "Invalid trade_method")
     conn = get_db()
-    row = get_pending_request(conn, request_id)
+    row = get_pending_request_for_requester(
+        conn, request_id, g.current_user["id"]
+    )
     conn.execute(
         "UPDATE ExchangeRequest SET trade_method = ? WHERE id = ?",
         (trade_method, request_id),
@@ -192,14 +224,18 @@ def respond_request(request_id):
     if respond not in ("accept", "reject"):
         raise APIError(400, "Invalid respond value")
     new_status = "已接受" if respond == "accept" else "已拒绝"
-    row = set_request_status(request_id, new_status)
+    row = set_request_status(
+        request_id, new_status, g.current_user["id"]
+    )
     return jsonify(serialize_request(row))
 
 
 @requests_bp.route("/<int:request_id>/cancel", methods=["POST"])
 @token_required
 def cancel_request(request_id):
-    row = set_request_status(request_id, "已取消")
+    row = set_request_status(
+        request_id, "已取消", g.current_user["id"]
+    )
     return jsonify(serialize_request(row))
 
 
