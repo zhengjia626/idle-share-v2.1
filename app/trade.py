@@ -68,6 +68,13 @@ def fetch_trade_for_user(conn, trade_id):
 
 
 def complete_trade_for_user(trade_id):
+    """Complete an accepted trade and take its items off the shelf.
+
+    The trade status, the status of the target item and the offered
+    item (if any), and the cancellation of every other pending
+    request that involves those items are committed in one
+    transaction; notifications are sent afterwards.
+    """
     conn = get_db()
     row = fetch_trade(conn, trade_id)
     if row is None:
@@ -75,26 +82,65 @@ def complete_trade_for_user(trade_id):
     if row["status"] != "已接受":
         raise APIError(409, "Trade is not accepted")
     req = conn.execute(
-        "SELECT status FROM ExchangeRequest WHERE id = ?",
+        "SELECT * FROM ExchangeRequest WHERE id = ?",
         (row["request_id"],),
     ).fetchone()
     if req is None or req["status"] != "已接受":
         raise APIError(409, "Request is not accepted")
-    conn.execute(
-        "UPDATE Trade SET status = '已完成',"
-        " completed_at = CURRENT_TIMESTAMP WHERE id = ?", (trade_id,)
+    item_ids = [req["target_item_id"]]
+    offered_item_id = req["offered_item_id"]
+    if offered_item_id is not None:
+        offered = conn.execute(
+            "SELECT status FROM Item WHERE id = ?",
+            (offered_item_id,),
+        ).fetchone()
+        if offered is None or offered["status"] != "正常":
+            raise APIError(409, "Offered item is no longer available")
+        item_ids.append(offered_item_id)
+    placeholders = ",".join("?" for _ in item_ids)
+    stale_clause = (
+        "status = '待处理' AND id != ?"
+        " AND (target_item_id IN (%s)"
+        " OR offered_item_id IN (%s))" % (placeholders, placeholders)
     )
-    conn.commit()
+    stale_params = [req["id"]] + item_ids + item_ids
+    try:
+        conn.execute(
+            "UPDATE Trade SET status = '已完成',"
+            " completed_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (trade_id,),
+        )
+        conn.execute(
+            "UPDATE Item SET status = '已下架'"
+            " WHERE id IN (%s) AND status = '正常'" % placeholders,
+            item_ids,
+        )
+        stale = conn.execute(
+            "SELECT id, from_user_id FROM ExchangeRequest"
+            " WHERE " + stale_clause,
+            stale_params,
+        ).fetchall()
+        conn.execute(
+            "UPDATE ExchangeRequest SET status = '已取消'"
+            " WHERE " + stale_clause,
+            stale_params,
+        )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     row = fetch_trade(conn, trade_id)
-    req = conn.execute(
-        "SELECT from_user_id FROM ExchangeRequest WHERE id = ?",
-        (row["request_id"],),
-    ).fetchone()
-    if req is not None:
+    _notify(
+        req["from_user_id"],
+        "trade_completed",
+        "您的交易已完成", "trade", trade_id,
+    )
+    for stale_req in stale:
         _notify(
-            req["from_user_id"],
-            "trade_completed",
-            "您的交易已完成", "trade", trade_id,
+            stale_req["from_user_id"],
+            "request_cancelled",
+            "您涉及的物品已成交，请求已自动取消",
+            "request", stale_req["id"],
         )
     return row
 

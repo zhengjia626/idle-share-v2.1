@@ -79,14 +79,17 @@
 | id | INTEGER | 主键，自增 |
 | from_user_id | INTEGER | NOT NULL，外键 → User.id |
 | target_item_id | INTEGER | NOT NULL，外键 → Item.id |
+| offered_item_id | INTEGER | NULL，外键 → Item.id（仅交换请求：发起人提供的交换物） |
 | request_type | VARCHAR(16) | NOT NULL，枚举：交换 / 成交 |
 | trade_method | VARCHAR(32) | NOT NULL，枚举：自提 / 邮寄 / 线下交换 |
 | status | VARCHAR(16) | NOT NULL，枚举：待处理 / 已接受 / 已拒绝 / 已取消 |
 | created_at | TIMESTAMP | NOT NULL，默认当前时间 |
 
-外键：from_user_id → User.id；target_item_id → Item.id。
+外键：from_user_id → User.id；target_item_id → Item.id；offered_item_id → Item.id。
 
 同一目标物品 + 同一发起人，同一时刻最多允许一条 `status = 待处理` 的请求。
+
+说明：`offered_item_id` 随 `docs/requirements/02-exchange-request.md` 的类型语义新增，SQLite 存量库在应用启动时补列。存量交换请求该字段为 NULL，不做数据迁移，按「未指定交换物」展示并按原规则流转。
 
 ### 2.6 Trade
 
@@ -153,6 +156,7 @@
 - Item 1:N ItemImage（通过 item_id）。
 - User 1:N ExchangeRequest（通过 from_user_id）。
 - Item 1:1 ExchangeRequest（通过 target_item_id，MVP 约束）。
+- Item 1:N ExchangeRequest（通过 offered_item_id，仅交换请求）。
 - ExchangeRequest 1:0..1 Trade（通过 request_id）。
 - User 1:N AuthToken（通过 user_id）。
 - 状态机约束（见 `02-api-contract.md`）：ExchangeRequest 状态机为 待处理 → 已接受/已拒绝/已取消；Trade 状态机为 待处理 → 已接受/已取消，或 已接受 → 已完成/已取消。
@@ -165,6 +169,7 @@
 - `ItemImage(item_id)`：查询物品图片。
 - `ExchangeRequest(from_user_id)`：查询"我发起的请求"。
 - `ExchangeRequest(target_item_id)`：查询"针对某物品的请求"。
+- `ExchangeRequest(offered_item_id)`：查询"以某物品为交换物的请求"。
 - `ExchangeRequest(status)`：状态筛选。
 - `Trade(request_id)`：查询交易。
 - `Trade(status)`：交易状态筛选。

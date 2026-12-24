@@ -22,7 +22,13 @@
   <tr>
     <td>{{ r.id }}</td>
     <td>{{ r.target_item_name }}</td>
-    <td>{{ r.request_type }}</td>
+    <td>
+      {% if r.request_type == "交换" %}
+        交换（{% if r.offered_item_name %}用「{{ r.offered_item_name }}」{% else %}未指定交换物{% endif %}）
+      {% else %}
+        直接申领
+      {% endif %}
+    </td>
     <td>{{ r.status }}</td>
     <td>{{ r.created_at }}</td>
     <td>

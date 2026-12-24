@@ -16,11 +16,19 @@
 {% endfor %}
 </ul>
 <p>发布时间：{{ item.created_at }}</p>
+{% if nav_user %}
 <form method="post" action="/items/{{ item.id }}/request">
   <label>请求类型：
   <select name="request_type">
-    <option value="交换">交换</option>
-    <option value="成交">成交</option>
+    <option value="交换">交换（以物易物）</option>
+    <option value="成交">直接申领</option>
+  </select></label><br>
+  <label>交换物（仅「交换」时必填）：
+  <select name="offered_item_id">
+    <option value="">— 请选择 —</option>
+    {% for mine in my_items %}
+    <option value="{{ mine.id }}">{{ mine.name }}</option>
+    {% endfor %}
   </select></label><br>
   <label>交付方式：
   <select name="trade_method">
@@ -30,5 +38,8 @@
   </select></label><br>
   <button type="submit">发起请求</button>
 </form>
+{% else %}
+<p><a href="/login">登录</a>后可发起交换或直接申领请求。</p>
+{% endif %}
 <a href="/">返回列表</a>
 {% endblock %}

@@ -31,6 +31,7 @@ def serialize_request(row):
         "id": row["id"],
         "from_user_id": row["from_user_id"],
         "target_item_id": row["target_item_id"],
+        "offered_item_id": row["offered_item_id"],
         "request_type": row["request_type"],
         "trade_method": row["trade_method"],
         "status": row["status"],
@@ -85,15 +86,50 @@ def get_pending_request_for_seller(conn, request_id, user_id):
     return row
 
 
+def check_offered_item(conn, user_id, offered_item_id, target_item_id):
+    """Validate the item a swap request offers.
+
+    It must exist, belong to the requester, still be active and
+    differ from the target item.
+    """
+    if offered_item_id is None:
+        raise APIError(
+            400, "offered_item_id is required for swap requests"
+        )
+    if offered_item_id == target_item_id:
+        raise APIError(
+            400, "offered_item_id must differ from target_item_id"
+        )
+    offered = conn.execute(
+        "SELECT * FROM Item WHERE id = ?", (offered_item_id,)
+    ).fetchone()
+    if offered is None:
+        raise APIError(404, "Offered item not found")
+    if offered["seller_id"] != user_id:
+        raise APIError(403, "Offered item is not yours")
+    if offered["status"] != "正常":
+        raise APIError(409, "Offered item is not available")
+    return offered
+
+
 def create_request_for_user(
-    user_id, target_item_id, request_type, trade_method
+    user_id, target_item_id, request_type, trade_method,
+    offered_item_id=None
 ):
     conn = get_db()
+    if request_type != "交换" and offered_item_id is not None:
+        raise APIError(
+            400, "offered_item_id is only allowed for swap requests"
+        )
     item = conn.execute(
         "SELECT * FROM Item WHERE id = ?", (target_item_id,)
     ).fetchone()
     if item is None or item["status"] != "正常":
         raise APIError(404, "Item not found")
+    if request_type == "交换":
+        check_offered_item(
+            conn, user_id, offered_item_id, target_item_id
+        )
     duplicate = conn.execute(
         "SELECT 1 FROM ExchangeRequest"
         " WHERE from_user_id = ? AND target_item_id = ?"
@@ -105,9 +141,10 @@ def create_request_for_user(
     request_id = insert_returning_id(
         conn,
         "INSERT INTO ExchangeRequest (from_user_id, target_item_id,"
-        " request_type, trade_method, status)"
-        " VALUES (?, ?, ?, ?, '待处理')",
-        (user_id, target_item_id, request_type, trade_method),
+        " offered_item_id, request_type, trade_method, status)"
+        " VALUES (?, ?, ?, ?, ?, '待处理')",
+        (user_id, target_item_id, offered_item_id,
+         request_type, trade_method),
     )
     conn.commit()
     row = fetch_request(conn, request_id)
@@ -119,10 +156,28 @@ def create_request_for_user(
         _notify(
             item["seller_id"],
             "request_created",
-            "您收到一条新的交换/成交请求",
+            "您收到一条新的%s请求" % (
+                "交换" if request_type == "交换" else "直接申领"
+            ),
             "item", target_item_id,
         )
     return row
+
+
+def _ensure_offer_available(conn, row):
+    """A swap's offered item must still be on the shelf.
+
+    Requests created before offered_item_id existed keep NULL and
+    are accepted as they are.
+    """
+    offered_item_id = row["offered_item_id"]
+    if offered_item_id is None:
+        return
+    offered = conn.execute(
+        "SELECT status FROM Item WHERE id = ?", (offered_item_id,)
+    ).fetchone()
+    if offered is None or offered["status"] != "正常":
+        raise APIError(409, "Offered item is no longer available")
 
 
 def set_request_status(request_id, new_status, user_id):
@@ -130,28 +185,38 @@ def set_request_status(request_id, new_status, user_id):
 
     Accepting and rejecting are reserved for the owner of the target
     item; cancelling is reserved for the user who initiated the
-    request.  The role check runs before the state check.
+    request.  The role check runs before the state check.  Accepting
+    re-checks the offered item and commits the request status and
+    the trade creation in one transaction.
     """
     conn = get_db()
     if new_status == "已取消":
-        get_pending_request_for_requester(conn, request_id, user_id)
+        row = get_pending_request_for_requester(
+            conn, request_id, user_id
+        )
     else:
-        get_pending_request_for_seller(conn, request_id, user_id)
-    conn.execute(
-        "UPDATE ExchangeRequest SET status = ? WHERE id = ?",
-        (new_status, request_id),
-    )
-    if new_status == "已接受":
-        exists = conn.execute(
-            "SELECT 1 FROM Trade WHERE request_id = ?",
-            (request_id,),
-        ).fetchone()
-        if exists is None:
-            conn.execute(
-                "INSERT INTO Trade (request_id, status)"
-                " VALUES (?, '待处理')", (request_id,)
-            )
-    conn.commit()
+        row = get_pending_request_for_seller(conn, request_id, user_id)
+    try:
+        if new_status == "已接受":
+            _ensure_offer_available(conn, row)
+        conn.execute(
+            "UPDATE ExchangeRequest SET status = ? WHERE id = ?",
+            (new_status, request_id),
+        )
+        if new_status == "已接受":
+            exists = conn.execute(
+                "SELECT 1 FROM Trade WHERE request_id = ?",
+                (request_id,),
+            ).fetchone()
+            if exists is None:
+                conn.execute(
+                    "INSERT INTO Trade (request_id, status)"
+                    " VALUES (?, '待处理')", (request_id,)
+                )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     row = fetch_request(conn, request_id)
     if new_status in ("已接受", "已拒绝"):
         _notify(
@@ -189,8 +254,19 @@ def create_request():
     trade_method = require_str(data, "trade_method")
     if trade_method not in TRADE_METHODS:
         raise APIError(400, "Invalid trade_method")
+    offered_item_id = data.get("offered_item_id")
+    if offered_item_id is not None and (
+        isinstance(offered_item_id, bool)
+        or not isinstance(offered_item_id, int)
+        or offered_item_id < 1
+    ):
+        raise APIError(
+            400,
+            "Field 'offered_item_id' must be a positive integer",
+        )
     row = create_request_for_user(
-        g.current_user["id"], target_item_id, request_type, trade_method
+        g.current_user["id"], target_item_id, request_type,
+        trade_method, offered_item_id,
     )
     return jsonify(serialize_request(row)), 201
 

@@ -187,15 +187,20 @@ def _request_entries(user_id, status=None):
         params,
     ).fetchall()
     data = []
-    target_ids = sorted({row["target_item_id"] for row in rows})
+    item_ids = sorted({
+        row["target_item_id"] for row in rows
+    } | {
+        row["offered_item_id"] for row in rows
+        if row["offered_item_id"] is not None
+    })
     item_info = {}
-    if target_ids:
-        placeholders = ",".join("?" for _ in target_ids)
+    if item_ids:
+        placeholders = ",".join("?" for _ in item_ids)
         query = (
             "SELECT id, name, seller_id FROM Item"
             " WHERE id IN (%s)" % placeholders
         )
-        for row in conn.execute(query, target_ids):
+        for row in conn.execute(query, item_ids):
             item_info[row["id"]] = (row["name"], row["seller_id"])
     for row in rows:
         entry = serialize_request(row)
@@ -203,6 +208,8 @@ def _request_entries(user_id, status=None):
             row["target_item_id"], ("", None)
         )
         entry["target_item_name"] = name
+        offered = item_info.get(row["offered_item_id"])
+        entry["offered_item_name"] = offered[0] if offered else ""
         entry["can_respond"] = seller_id == user_id
         entry["can_cancel"] = row["from_user_id"] == user_id
         data.append(entry)
@@ -312,9 +319,21 @@ def index():
     )
 
 
-@web_bp.route("/items/<int:item_id>", methods=["GET"])
-def item_detail(item_id):
-    conn = get_db()
+def _offerable_items(conn, item_id):
+    """The logged-in user's active items, for the swap select."""
+    user = current_user()
+    if user is None:
+        return []
+    rows = conn.execute(
+        "SELECT id, name FROM Item"
+        " WHERE seller_id = ? AND status = '正常' AND id != ?"
+        " ORDER BY id",
+        (user["id"], item_id),
+    ).fetchall()
+    return [{"id": row["id"], "name": row["name"]} for row in rows]
+
+
+def _render_item_detail(conn, item_id, error=None):
     row = conn.execute(
         "SELECT * FROM Item WHERE id = ? AND status = '正常'",
         (item_id,),
@@ -323,7 +342,17 @@ def item_detail(item_id):
         abort(404)
     data = serialize_item(conn, row)
     data["category_name"] = data.get("category", "")
-    return render_template("item_detail.html", item=data)
+    return render_template(
+        "item_detail.html",
+        item=data,
+        my_items=_offerable_items(conn, item_id),
+        error=error,
+    )
+
+
+@web_bp.route("/items/<int:item_id>", methods=["GET"])
+def item_detail(item_id):
+    return _render_item_detail(get_db(), item_id)
 
 
 @web_bp.route("/uploads/<path:filename>", methods=["GET"])
@@ -609,6 +638,17 @@ def update_me_page():
     return redirect("/me")
 
 
+def _optional_form_int(raw, field):
+    """An integer form field that may be left blank (None)."""
+    raw = (raw or "").strip()
+    if not raw:
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        raise APIError(400, "Invalid %s" % field)
+
+
 @web_bp.route("/items/<int:item_id>/request", methods=["POST"])
 def create_request_page(item_id):
     request_type = request.form.get("request_type", "")
@@ -617,21 +657,16 @@ def create_request_page(item_id):
         raise APIError(400, "Invalid request_type")
     if trade_method not in TRADE_METHODS:
         raise APIError(400, "Invalid trade_method")
+    offered_item_id = _optional_form_int(
+        request.form.get("offered_item_id", ""), "offered_item_id"
+    )
     try:
         create_request_for_user(
-            current_user_id(), item_id, request_type, trade_method
+            current_user_id(), item_id, request_type, trade_method,
+            offered_item_id,
         )
     except APIError as e:
-        conn = get_db()
-        item = conn.execute(
-            "SELECT * FROM Item WHERE id = ?", (item_id,)
-        ).fetchone()
-        if item is None:
-            abort(404)
-        data = serialize_item(conn, item)
-        return render_template(
-            "item_detail.html", item=data, error=e.message
-        )
+        return _render_item_detail(get_db(), item_id, error=e.message)
     return redirect("/requests")
 
 
@@ -712,6 +747,12 @@ def _trade_detail_data(conn, trade_id):
     ).fetchone()
     if item is None:
         abort(404)
+    offered_item = None
+    if req["offered_item_id"] is not None:
+        offered_item = conn.execute(
+            "SELECT * FROM Item WHERE id = ?",
+            (req["offered_item_id"],),
+        ).fetchone()
     from_user = _user_row(conn, req["from_user_id"])
     seller_user = _user_row(conn, item["seller_id"])
     from_reviews = conn.execute(
@@ -726,6 +767,7 @@ def _trade_detail_data(conn, trade_id):
         "trade": trade,
         "req": req,
         "item": item,
+        "offered_item": offered_item,
         "from_user": from_user,
         "seller_user": seller_user,
         "participants": participants,
@@ -774,6 +816,7 @@ def _render_trade_detail(conn, trade_id, error=None):
         trade=data["trade"],
         req=data["req"],
         item=data["item"],
+        offered_item=data["offered_item"],
         from_user=data["from_user"],
         seller_user=data["seller_user"],
         from_trust_avg=from_avg,

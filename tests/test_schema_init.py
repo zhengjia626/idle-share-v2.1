@@ -19,7 +19,7 @@ def test_add_column_tolerates_duplicate_column():
     conn = RaisingConnection(
         sqlite3.OperationalError("duplicate column name: display_name")
     )
-    db_module._add_column(conn, "display_name VARCHAR(64)")
+    db_module._add_column(conn, "User", "display_name VARCHAR(64)")
     assert conn.statements == [
         "ALTER TABLE User ADD COLUMN display_name VARCHAR(64)"
     ]
@@ -28,7 +28,7 @@ def test_add_column_tolerates_duplicate_column():
 def test_add_column_reraises_other_errors():
     conn = RaisingConnection(sqlite3.OperationalError("database is locked"))
     with pytest.raises(sqlite3.OperationalError):
-        db_module._add_column(conn, "bio VARCHAR(255)")
+        db_module._add_column(conn, "User", "bio VARCHAR(255)")
 
 
 def test_ensure_user_profile_columns_is_idempotent():

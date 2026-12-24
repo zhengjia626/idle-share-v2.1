@@ -36,7 +36,7 @@ def create_pending_request(app, client):
     assert item.status_code == 201
     req = client.post("/api/requests", json={
         "target_item_id": item.get_json()["id"],
-        "request_type": "交换",
+        "request_type": "成交",
         "trade_method": "自提",
     }, headers=auth_header(token_buyer))
     assert req.status_code == 201

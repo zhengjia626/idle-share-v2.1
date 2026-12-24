@@ -43,7 +43,7 @@ def create_request(client, token, target_item_id):
         "/api/requests",
         json={
             "target_item_id": target_item_id,
-            "request_type": "交换",
+            "request_type": "成交",
             "trade_method": "自提",
         },
         headers=auth_header(token),

@@ -69,7 +69,7 @@ def step3(state, app, client):
         "/api/requests",
         json={
             "target_item_id": state["item_id"],
-            "request_type": "交换",
+            "request_type": "成交",
             "trade_method": "自提",
         },
         headers=auth(state["buyer"]),
@@ -155,6 +155,63 @@ def step9(state, app, client):
     assert resp.status_code == 200
 
 
+def step10(state, app, client):
+    """交换：买家以自己的物品换卖家的另一件物品，完成后两件都下架。"""
+    target = client.post(
+        "/api/items",
+        json={"name": "Chair", "category": "books",
+              "trade_method": "自提", "images": []},
+        headers=auth(state["seller"]),
+    )
+    assert target.status_code == 201
+    offered = client.post(
+        "/api/items",
+        json={"name": "Shelf", "category": "books",
+              "trade_method": "自提", "images": []},
+        headers=auth(state["buyer"]),
+    )
+    assert offered.status_code == 201
+    resp = client.post(
+        "/api/requests",
+        json={
+            "target_item_id": target.get_json()["id"],
+            "offered_item_id": offered.get_json()["id"],
+            "request_type": "交换",
+            "trade_method": "线下交换",
+        },
+        headers=auth(state["buyer"]),
+    )
+    assert resp.status_code == 201
+    request_id = resp.get_json()["id"]
+    resp = client.post(
+        "/api/requests/%d/respond" % request_id,
+        json={"respond": "accept"},
+        headers=auth(state["seller"]),
+    )
+    assert resp.status_code == 200
+    trades = client.get("/api/trades", headers=auth(state["seller"]))
+    trade_id = [
+        t["id"] for t in trades.get_json()["data"]
+        if t["request_id"] == request_id
+    ][0]
+    resp = client.patch(
+        "/api/trades/%d" % trade_id,
+        json={"action": "accept"},
+        headers=auth(state["buyer"]),
+    )
+    assert resp.status_code == 200
+    resp = client.post(
+        "/api/trades/%d/complete" % trade_id,
+        headers=auth(state["buyer"]),
+    )
+    assert resp.status_code == 200
+    for item_id in (target.get_json()["id"], offered.get_json()["id"]):
+        resp = client.get(
+            "/api/items/%d" % item_id, headers=auth(state["seller"])
+        )
+        assert resp.status_code == 404
+
+
 steps = [
     ("register seller and buyer", step1),
     ("create category and item", step2),
@@ -166,6 +223,7 @@ steps = [
      " trade_completed", step7),
     ("seller me summary", step8),
     ("anonymous page write requires login", step9),
+    ("swap completes and archives both items", step10),
 ]
 
 

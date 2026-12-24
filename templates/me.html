@@ -33,7 +33,7 @@
   <tr>
     <td>{{ r.id }}</td>
     <td>{{ r.target_item_id }}</td>
-    <td>{{ r.request_type }}</td>
+    <td>{{ "直接申领" if r.request_type == "成交" else "交换" }}</td>
     <td>{{ r.status }}</td>
     <td>{{ r.created_at }}</td>
   </tr>

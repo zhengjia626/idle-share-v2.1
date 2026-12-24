@@ -37,12 +37,14 @@ CREATE TABLE IF NOT EXISTS ExchangeRequest (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     from_user_id INTEGER NOT NULL,
     target_item_id INTEGER NOT NULL,
+    offered_item_id INTEGER,
     request_type VARCHAR(16) NOT NULL,
     trade_method VARCHAR(32) NOT NULL,
     status VARCHAR(16) NOT NULL DEFAULT '待处理',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (from_user_id) REFERENCES User(id),
-    FOREIGN KEY (target_item_id) REFERENCES Item(id)
+    FOREIGN KEY (target_item_id) REFERENCES Item(id),
+    FOREIGN KEY (offered_item_id) REFERENCES Item(id)
 );
 CREATE TABLE IF NOT EXISTS Trade (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -89,14 +91,16 @@ CREATE TABLE IF NOT EXISTS AuthToken (
 """
 
 
-def _add_column(connection, definition):
-    """Add a column to User.
+def _add_column(connection, table, definition):
+    """Add a column to an existing table.
 
     A concurrent worker may have added it between the PRAGMA check
     and this statement; that race is tolerated, other errors are not.
     """
     try:
-        connection.execute("ALTER TABLE User ADD COLUMN " + definition)
+        connection.execute(
+            "ALTER TABLE %s ADD COLUMN %s" % (table, definition)
+        )
     except sqlite3.OperationalError as exc:
         if "duplicate column name" not in str(exc):
             raise
@@ -108,9 +112,21 @@ def _ensure_user_profile_columns(connection):
     for row in rows:
         names.add(row[1])
     if "display_name" not in names:
-        _add_column(connection, "display_name VARCHAR(64)")
+        _add_column(connection, "User", "display_name VARCHAR(64)")
     if "bio" not in names:
-        _add_column(connection, "bio VARCHAR(255)")
+        _add_column(connection, "User", "bio VARCHAR(255)")
+
+
+def _ensure_request_offered_item_column(connection):
+    """Add ExchangeRequest.offered_item_id to older databases."""
+    rows = connection.execute(
+        "PRAGMA table_info(ExchangeRequest)"
+    ).fetchall()
+    names = {row[1] for row in rows}
+    if "offered_item_id" not in names:
+        _add_column(
+            connection, "ExchangeRequest", "offered_item_id INTEGER"
+        )
 
 
 def is_postgres_database(database):
@@ -230,6 +246,7 @@ def init_db(connection):
     else:
         connection.executescript(SCHEMA)
         _ensure_user_profile_columns(connection)
+        _ensure_request_offered_item_column(connection)
         connection.commit()
     _normalize_item_image_urls(connection)
     connection.commit()

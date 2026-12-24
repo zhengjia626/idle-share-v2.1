@@ -11,6 +11,10 @@
 <p>完成时间：{{ trade.completed_at }}</p>
 {% endif %}
 <p>关联物品：{{ item.name }}</p>
+<p>请求类型：{{ "直接申领" if req.request_type == "成交" else "交换" }}</p>
+{% if req.request_type == "交换" %}
+<p>交换物：{{ offered_item.name if offered_item else "（未指定）" }}</p>
+{% endif %}
 <p>期望交付方式：{{ req.trade_method }}</p>
 <h2>交易双方</h2>
 <p>请求方：{{ from_user.username }}</p>

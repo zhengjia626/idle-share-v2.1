@@ -39,7 +39,7 @@ def create_request(client, token, item_id):
         "/api/requests",
         json={
             "target_item_id": item_id,
-            "request_type": "交换",
+            "request_type": "成交",
             "trade_method": "自提",
         },
         headers=auth_header(token),
@@ -64,7 +64,7 @@ def test_web_post_item_request_creates_request(app, client, web_login):
     item_id = create_item(client, token)
     resp = client.post(
         "/items/%d/request" % item_id,
-        data={"request_type": "交换", "trade_method": "自提"},
+        data={"request_type": "成交", "trade_method": "自提"},
     )
     assert resp.status_code == 302
     list_resp = client.get("/requests")
