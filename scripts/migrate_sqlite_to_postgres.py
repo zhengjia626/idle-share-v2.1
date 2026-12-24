@@ -28,6 +28,7 @@ TABLES = [
     "Notification",
     "Review",
     "AuthToken",
+    "Message",
 ]
 
 

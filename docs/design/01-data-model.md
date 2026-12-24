@@ -15,8 +15,9 @@
 | Notification | id | 站内消息 |
 | Review | id | 交易评价 |
 | AuthToken | id | 访问令牌（登录会话） |
+| Message | id | 请求的协商消息 |
 
-共 9 个实体（满足至少 5 个的要求）。
+共 10 个实体。
 
 ## 2. 实体定义
 
@@ -119,6 +120,8 @@
 
 外键：recipient_id → User.id；actor_id → User.id。
 
+说明：通知关联的请求按 `related_type` 反查（`request` 直接取 `related_id`，`trade` 经 `Trade.request_id`，历史 `notification` 逐层回溯，历史 `item` 取 actor 对该物品最近的请求），规则见 `docs/requirements/04-notifications.md` §5。
+
 ### 2.8 Review
 
 | 字段 | 类型 | 约束 |
@@ -149,6 +152,20 @@
 
 说明：登录会话表（见 `docs/design/12-auth-session-design.md`）；存量数据库在应用启动时通过 `CREATE TABLE IF NOT EXISTS` 自动补齐。
 
+### 2.10 Message
+
+| 字段 | 类型 | 约束 |
+| --- | --- | --- |
+| id | INTEGER | 主键，自增 |
+| request_id | INTEGER | NOT NULL，外键 → ExchangeRequest.id |
+| sender_id | INTEGER | NOT NULL，外键 → User.id |
+| content | TEXT | NOT NULL（非空，最长 1000 字符，应用层校验） |
+| created_at | TIMESTAMP | NOT NULL，默认当前时间 |
+
+外键：request_id → ExchangeRequest.id；sender_id → User.id。
+
+说明：请求的协商线程（见 `docs/design/17-negotiation-thread.md`），只有请求发起人与目标物品发布者可读写；存量数据库在应用启动时通过 `CREATE TABLE IF NOT EXISTS` 自动补齐。
+
 ## 3. 关系与约束
 
 - User 1:N Item（通过 seller_id）。
@@ -159,6 +176,8 @@
 - Item 1:N ExchangeRequest（通过 offered_item_id，仅交换请求）。
 - ExchangeRequest 1:0..1 Trade（通过 request_id）。
 - User 1:N AuthToken（通过 user_id）。
+- ExchangeRequest 1:N Message（通过 request_id）。
+- User 1:N Message（通过 sender_id）。
 - 状态机约束（见 `02-api-contract.md`）：ExchangeRequest 状态机为 待处理 → 已接受/已拒绝/已取消；Trade 状态机为 待处理 → 已接受/已取消，或 已接受 → 已完成/已取消。
 
 ## 4. 索引建议
@@ -177,3 +196,4 @@
 - `Review(reviewee_id)`：查询某用户收到的评价。
 - `AuthToken(token_hash)`：令牌校验（唯一索引）。
 - `AuthToken(user_id)`：查询某用户的会话。
+- `Message(request_id)`：查询某请求的协商线程。

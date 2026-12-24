@@ -32,6 +32,7 @@
     <td>{{ r.status }}</td>
     <td>{{ r.created_at }}</td>
     <td>
+    <a href="/requests/{{ r.id }}/messages">协商</a>
     {% if r.status == "待处理" %}
       {% if r.can_respond %}
       <form method="post" action="/requests/{{ r.id }}/respond">

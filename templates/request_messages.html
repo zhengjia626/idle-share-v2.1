@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>协商对话</h1>
+{% if error %}
+<p class="error">{{ error }}</p>
+{% endif %}
+<h2>请求 #{{ req.id }}</h2>
+<ul>
+  <li>类型：{{ "直接申领" if req.request_type == "成交" else "交换" }}</li>
+  <li>目标物品：
+    {% if item %}<a href="/items/{{ item.id }}">{{ item.name }}</a>（{{ item.status }}）{% else %}（已删除）{% endif %}
+  </li>
+  {% if req.request_type == "交换" %}
+  <li>交换物：{{ offered_item.name if offered_item else "（未指定）" }}</li>
+  {% endif %}
+  <li>交付方式：{{ req.trade_method }}</li>
+  <li>请求状态：{{ req.status }}</li>
+  <li>交易状态：{{ trade.status if trade else "尚未创建" }}</li>
+  <li>对方：{{ other_name if other_name else "（无）" }}</li>
+</ul>
+<h2>消息</h2>
+<table>
+  <tr><th>发送者</th><th>内容</th><th>时间</th></tr>
+{% for m in messages %}
+  <tr>
+    <td>{{ m.sender_name }}</td>
+    <td>{{ m.content }}</td>
+    <td>{{ m.created_at }}</td>
+  </tr>
+{% else %}
+  <tr><td colspan="3">暂无消息</td></tr>
+{% endfor %}
+</table>
+<form method="post" action="/requests/{{ req.id }}/messages">
+  <textarea name="content" rows="3" cols="40"></textarea><br>
+  <button type="submit">发送</button>
+</form>
+<a href="/requests">返回请求列表</a>
+{% endblock %}

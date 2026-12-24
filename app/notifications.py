@@ -1,9 +1,10 @@
 from flask import Blueprint, g, jsonify
 
 from .auth import token_required
-from .db import get_db, insert_returning_id
+from .db import get_db
 from .errors import APIError
-from .utils import json_body, require_str
+from .messages import post_message, request_id_for_notification
+from .utils import json_body
 
 notifications_bp = Blueprint(
     "notifications", __name__, url_prefix="/api/notifications"
@@ -52,22 +53,23 @@ def mark_notification_read(notification_id):
     return serialize_notification(row)
 
 
-def reply_to_notification(notification_id, content):
+def reply_to_notification(notification_id, content, user_id):
+    """Reply inside the thread of the request a notification is about.
+
+    The replier must be the recipient of the notification and a
+    participant of that request; the message is appended to the
+    thread and the other side is notified.
+    """
     conn = get_db()
     row = fetch_notification(conn, notification_id)
     if row is None:
         raise APIError(404, "Notification not found")
-    actor_id = row["actor_id"]
-    new_id = insert_returning_id(
-        conn,
-        "INSERT INTO Notification (recipient_id, actor_id, event_type,"
-        " content, related_type, related_id, is_read)"
-        " VALUES (?, ?, 'reply', ?, 'notification', ?, 0)",
-        (actor_id, g.current_user["id"], content, notification_id),
-    )
-    conn.commit()
-    new_row = fetch_notification(conn, new_id)
-    return serialize_notification(new_row)
+    if row["recipient_id"] != user_id:
+        raise APIError(403, "Not the recipient of this notification")
+    request_id = request_id_for_notification(conn, row)
+    if request_id is None:
+        raise APIError(404, "Notification has no request context")
+    return post_message(request_id, user_id, content)
 
 
 def notify(recipient_id, actor_id, event_type, content,
@@ -115,6 +117,7 @@ def mark_read(nid):
 @token_required
 def reply(nid):
     data = json_body()
-    content = require_str(data, "content")
-    new = reply_to_notification(nid, content)
-    return jsonify(new), 201
+    message = reply_to_notification(
+        nid, data.get("content"), g.current_user["id"]
+    )
+    return jsonify(message), 201

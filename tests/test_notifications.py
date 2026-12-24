@@ -167,29 +167,38 @@ def test_list_notifications_and_mark_read(app, client):
     assert body["data"][0]["is_read"] == 1
 
 
-def test_reply_creates_notification(app, client):
+def test_reply_appends_message_to_request_thread(app, client):
     token_a = register_user(client, "alice")
     token_b = register_user(client, "bob")
     add_category(app)
     item_id = create_item(client, token_a)
-    create_request(client, token_b, item_id)
+    request_id = create_request(client, token_b, item_id)
     list_resp = client.get(
         "/api/notifications", headers=auth_header(token_a)
     )
-    nid = list_resp.get_json()["data"][0]["id"]
     original = list_resp.get_json()["data"][0]
+    assert original["related_type"] == "request"
+    assert original["related_id"] == request_id
     resp = client.post(
-        "/api/notifications/%d/reply" % nid,
+        "/api/notifications/%d/reply" % original["id"],
         json={"content": "收到"},
-        headers=auth_header(token_b),
+        headers=auth_header(token_a),
     )
     assert resp.status_code == 201
+    message = resp.get_json()
+    assert message["request_id"] == request_id
+    assert message["sender_id"] == original["recipient_id"]
+    thread = client.get(
+        "/api/requests/%d/messages" % request_id,
+        headers=auth_header(token_b),
+    )
+    assert [m["content"] for m in thread.get_json()["data"]] == ["收到"]
     list_resp = client.get(
         "/api/notifications", headers=auth_header(token_b)
     )
     body = list_resp.get_json()
     assert body["total"] == 1
-    assert body["data"][0]["event_type"] == "reply"
+    assert body["data"][0]["event_type"] == "message"
     assert body["data"][0]["recipient_id"] == original["actor_id"]
 
 

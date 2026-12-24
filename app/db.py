@@ -88,6 +88,15 @@ CREATE TABLE IF NOT EXISTS AuthToken (
     expires_at BIGINT NOT NULL,
     FOREIGN KEY (user_id) REFERENCES User(id)
 );
+CREATE TABLE IF NOT EXISTS Message (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    request_id INTEGER NOT NULL,
+    sender_id INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (request_id) REFERENCES ExchangeRequest(id),
+    FOREIGN KEY (sender_id) REFERENCES User(id)
+);
 """
 
 

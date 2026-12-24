@@ -159,7 +159,7 @@ def create_request_for_user(
             "您收到一条新的%s请求" % (
                 "交换" if request_type == "交换" else "直接申领"
             ),
-            "item", target_item_id,
+            "request", request_id,
         )
     return row
 

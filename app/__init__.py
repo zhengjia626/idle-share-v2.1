@@ -9,6 +9,7 @@ from .db import close_db, init_db_for_app
 from .errors import APIError
 from .items import item_bp
 from .me import me_bp
+from .messages import messages_bp
 from .requests import requests_bp
 from .web import web_bp
 from .trade import trades_bp
@@ -35,6 +36,7 @@ def create_app(config_overrides=None):
     app.register_blueprint(notifications_bp)
     app.register_blueprint(reviews_bp)
     app.register_blueprint(me_bp)
+    app.register_blueprint(messages_bp)
 
     @app.errorhandler(APIError)
     def handle_api_error(error):

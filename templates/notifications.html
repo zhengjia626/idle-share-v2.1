@@ -14,6 +14,9 @@
     <td>{{ n.created_at }}</td>
     <td>{{ "已读" if n.is_read else "未读" }}</td>
     <td>
+      {% if n.request_id %}
+      <a href="/requests/{{ n.request_id }}/messages">查看协商</a>
+      {% endif %}
       <form method="post" action="/notifications/{{ n.id }}/read">
         <button>标已读</button>
       </form>

@@ -62,9 +62,9 @@ def test_execute_escapes_literal_percent():
 def test_pg_schema_converts_autoincrement_and_user_references():
     schema = db_module._pg_schema()
     assert "AUTOINCREMENT" not in schema
-    assert schema.count("SERIAL PRIMARY KEY") == 9
+    assert schema.count("SERIAL PRIMARY KEY") == 10
     assert "REFERENCES User(id)" not in schema
-    assert schema.count('REFERENCES "User"(id)') == 7
+    assert schema.count('REFERENCES "User"(id)') == 8
     assert 'CREATE TABLE IF NOT EXISTS "User"' in schema
 
 

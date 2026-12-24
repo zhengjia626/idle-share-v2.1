@@ -212,6 +212,40 @@ def step10(state, app, client):
         assert resp.status_code == 404
 
 
+def step11(state, app, client):
+    """协商：卖家在请求线程发言，买家收到通知并在通知上回复。"""
+    request_id = state["request_id"]
+    resp = client.post(
+        "/api/requests/%d/messages" % request_id,
+        json={"content": "可以，周六自提"},
+        headers=auth(state["seller"]),
+    )
+    assert resp.status_code == 201
+    resp = client.get(
+        "/api/requests/%d/messages" % request_id,
+        headers=auth(state["buyer"]),
+    )
+    assert resp.status_code == 200
+    assert resp.get_json()["total"] == 1
+    resp = client.get("/api/notifications", headers=auth(state["buyer"]))
+    note = [
+        n for n in resp.get_json()["data"]
+        if n["event_type"] == "message"
+    ][0]
+    assert note["related_id"] == request_id
+    resp = client.post(
+        "/api/notifications/%d/reply" % note["id"],
+        json={"content": "好的，到时联系"},
+        headers=auth(state["buyer"]),
+    )
+    assert resp.status_code == 201
+    resp = client.get(
+        "/api/requests/%d/messages" % request_id,
+        headers=auth(state["seller"]),
+    )
+    assert resp.get_json()["total"] == 2
+
+
 steps = [
     ("register seller and buyer", step1),
     ("create category and item", step2),
@@ -224,6 +258,7 @@ steps = [
     ("seller me summary", step8),
     ("anonymous page write requires login", step9),
     ("swap completes and archives both items", step10),
+    ("negotiation thread and notification reply", step11),
 ]
 
 

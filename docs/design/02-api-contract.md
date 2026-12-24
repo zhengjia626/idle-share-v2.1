@@ -179,7 +179,7 @@
 - **方法**：GET
 - **路径**：`/api/notifications`
 - **成功响应**：`200 OK`，JSON：`{ "data": [通知对象], "total": 0 }`。
-- **通知对象**：`{ "id", "recipient_id", "actor_id", "event_type", "content", "related_type", "related_id", "is_read", "created_at" }`。
+- **通知对象**：`{ "id", "recipient_id", "actor_id", "event_type", "content", "related_type", "related_id", "is_read", "created_at" }`。`request_created` 与 `message` 通知的 `related_type` 为 `request`、`related_id` 为请求 ID；`trade_*` 通知的 `related_type` 为 `trade`。
 - **错误码**：401（未登录）。
 
 ### E18: PATCH /api/notifications/{nid}/read（FR-02 标记已读）
@@ -189,13 +189,14 @@
 - **成功响应**：`200 OK`，JSON：更新后的通知对象。
 - **错误码**：400（id 非法）、401（未登录）、403（非接收方）、404（通知不存在）。
 
-### E19: POST /api/notifications/{nid}/reply（FR-03 回复通知）
+### E19: POST /api/notifications/{nid}/reply（FR-05 回复通知）
 
 - **方法**：POST
 - **路径**：`/api/notifications/{nid}/reply`
-- **请求参数/请求体**：JSON body，`content`（字符串，必填，非空）。
-- **成功响应**：`201 Created`，JSON：新通知对象（`event_type` 为 `reply`，接收方为原通知的 actor）。
-- **错误码**：400（content 非法）、401（未登录）、404（通知不存在）。
+- **请求参数/请求体**：JSON body，`content`（字符串，必填，非空，最长 1000 字符）。
+- **权限**：通知接收方，且为该通知所属请求的线程参与者。
+- **成功响应**：`201 Created`，JSON：消息对象（见 E28）。消息追加到通知所属请求的线程，对方收到 `message` 通知；不再产生 `reply` 通知。
+- **错误码**：400（content 为空）、401（未登录）、403（非通知接收方或非线程参与者）、404（通知不存在或关联不到请求）、422（content 超过 1000 字符）。
 
 ### E20: GET /api/me（FR-01 获取当前资料）
 
@@ -251,6 +252,24 @@
 - **成功响应**：`201 Created`，JSON：更新后的物品对象（含新图片，URL 为 `/uploads/<文件名>`）。
 - **错误码**：400（未提供文件）、401（未登录）、403（非物品发布者）、404（物品不存在或已下架/已删除）、422（扩展名非 jpg/png、文件头与扩展名不符或超过 5MB）
 
+### E27: GET /api/requests/{id}/messages（FR-03 协商线程读取）
+
+- **方法**：GET
+- **路径**：`/api/requests/{id}/messages`
+- **请求参数**：路径参数 `id`（整数，请求 ID）。
+- **权限**：该请求的参与者（发起人或目标物品发布者）。
+- **成功响应**：`200 OK`，JSON：`{ "data": [消息对象], "total": 0 }`，按 `created_at ASC, id ASC` 排序。消息对象：`{ "id", "request_id", "sender_id", "sender_name", "content", "created_at" }`。
+- **错误码**：400（id 非法）、401（未登录）、403（非请求参与者）、404（请求不存在）。
+
+### E28: POST /api/requests/{id}/messages（FR-04 协商线程发言）
+
+- **方法**：POST
+- **路径**：`/api/requests/{id}/messages`
+- **请求参数/请求体**：路径参数 `id`（整数，请求 ID）；JSON body，`content`（字符串，必填，非空，最长 1000 字符）。
+- **权限**：该请求的参与者。
+- **成功响应**：`201 Created`，JSON：新消息对象；另一位参与者收到 `message` 通知（`related_type: "request"`）。
+- **错误码**：400（content 为空）、401（未登录）、403（非请求参与者）、404（请求不存在）、422（content 超过 1000 字符）。
+
 ## 5. 错误码汇总
 
 - `400` 参数无效（缺失必填字段、类型错误、分页参数非法）。
@@ -284,6 +303,8 @@
 | GET | `/requests` | 请求列表（当前用户相关请求，支持 status 过滤） |
 | POST | `/requests/<int:request_id>/respond` | 响应请求（form respond=accept|reject），成功重定向到 `/requests` |
 | POST | `/requests/<int:request_id>/cancel` | 取消请求，成功重定向到 `/requests` |
+| GET | `/requests/<int:request_id>/messages` | 协商线程（仅请求参与者；显示物品、交换物、类型、交付方式、请求与交易状态、消息与回复框） |
+| POST | `/requests/<int:request_id>/messages` | 在线程中发言（form：content），成功重定向回线程页 |
 | GET | `/trades` | 交易/订单列表（当前用户相关，支持 status 过滤） |
 | GET | `/trades/<int:trade_id>` | 交易详情（状态流转、双方信息、完成/取消/评价入口） |
 | POST | `/trades/<int:trade_id>/complete` | 确认完成，成功重定向到 `/trades` |
@@ -293,7 +314,7 @@
 | POST | `/me` | 更新资料（form：display_name/bio），成功重定向到 `/me` |
 | GET | `/notifications` | 当前用户站内消息列表 |
 | POST | `/notifications/<int:nid>/read` | 标记通知已读 |
-| POST | `/notifications/<int:nid>/reply` | 回复通知（form：content） |
+| POST | `/notifications/<int:nid>/reply` | 在通知所属请求的线程中发言（form：content），成功重定向到线程页 |
 | GET | `/uploads/<filename>` | 已上传的物品图片（按上传目录提供，路径穿越返回 404） |
 
-访问控制：API 只认 `Authorization: Bearer` 头，页面只认会话 Cookie（`idle_share_token`），二者是同一身份的不同传输方式；不存在 guest 账号。页面在 `web` 蓝图的 `before_request` 中按公开路由白名单判定（`/`、`/items/<id>`、`/uploads/<文件名>`、`/login`、`/register` 及其表单），其余路由未登录时 302 到 `/login`；页面路由中的业务错误由蓝图错误处理器渲染为 HTML 并保留状态码。交易详情页仅交易参与者可见。JSON API 与页面共用同一套权限校验（需求见 `docs/requirements/08-access-control.md`，设计见 `docs/design/15-access-control-and-uploads.md`）：物品编辑 / 下架 / 删除 / 上传图片仅发布者（非所有者返回 403 / 页面错误 "Not the item owner"）；请求响应仅目标物品发布者，取消与修改期望成交方式仅请求发起人；通知标记已读仅接收方；交易完成 / 取消与评价按参与资格校验。校验顺序为 404 → 403 → 409。编辑仅允许状态为"正常"的物品。
+访问控制：API 只认 `Authorization: Bearer` 头，页面只认会话 Cookie（`idle_share_token`），二者是同一身份的不同传输方式；不存在 guest 账号。页面在 `web` 蓝图的 `before_request` 中按公开路由白名单判定（`/`、`/items/<id>`、`/uploads/<文件名>`、`/login`、`/register` 及其表单），其余路由未登录时 302 到 `/login`；页面路由中的业务错误由蓝图错误处理器渲染为 HTML 并保留状态码。交易详情页仅交易参与者可见。JSON API 与页面共用同一套权限校验（需求见 `docs/requirements/08-access-control.md`，设计见 `docs/design/15-access-control-and-uploads.md`）：物品编辑 / 下架 / 删除 / 上传图片仅发布者（非所有者返回 403 / 页面错误 "Not the item owner"）；请求响应仅目标物品发布者，取消与修改期望成交方式仅请求发起人；通知标记已读仅接收方；协商线程仅请求参与者；交易完成 / 取消与评价按参与资格校验。校验顺序为 404 → 403 → 409。编辑仅允许状态为"正常"的物品。

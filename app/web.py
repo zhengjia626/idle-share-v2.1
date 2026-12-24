@@ -55,6 +55,13 @@ from .me import (
     serialize_user,
     update_profile,
 )
+from .messages import (
+    display_names,
+    list_messages,
+    post_message,
+    request_ids_for_notifications,
+    thread_participants,
+)
 from .trade import (
     serialize_trade,
     complete_trade_for_user,
@@ -568,11 +575,20 @@ def trades_page():
     )
 
 
+def _render_notifications(user_id, error=None):
+    """The inbox, each notification carrying its request context."""
+    entries = list_notifications_for(user_id)
+    request_ids = request_ids_for_notifications(get_db(), entries)
+    for entry, request_id in zip(entries, request_ids):
+        entry["request_id"] = request_id
+    return render_template(
+        "notifications.html", notifications=entries, error=error
+    )
+
+
 @web_bp.route("/notifications", methods=["GET"])
 def notifications_page():
-    user_id = current_user_id()
-    entries = list_notifications_for(user_id)
-    return render_template("notifications.html", notifications=entries)
+    return _render_notifications(current_user_id())
 
 
 @web_bp.route("/notifications/<int:nid>/read", methods=["POST"])
@@ -588,32 +604,20 @@ def mark_notification_read_page(nid):
             )
         mark_notification_read(nid)
     except APIError as e:
-        return render_template(
-            "notifications.html",
-            notifications=list_notifications_for(user_id),
-            error=e.message,
-        )
+        return _render_notifications(user_id, error=e.message)
     return redirect("/notifications")
 
 
 @web_bp.route("/notifications/<int:nid>/reply", methods=["POST"])
 def reply_notification_page(nid):
-    content = request.form.get("content", "")
-    if not content:
-        return render_template(
-            "notifications.html",
-            notifications=list_notifications_for(current_user_id()),
-            error="Missing content",
-        )
+    user_id = current_user_id()
     try:
-        reply_to_notification(nid, content)
-    except APIError as e:
-        return render_template(
-            "notifications.html",
-            notifications=list_notifications_for(current_user_id()),
-            error=e.message,
+        message = reply_to_notification(
+            nid, request.form.get("content", ""), user_id
         )
-    return redirect("/notifications")
+    except APIError as e:
+        return _render_notifications(user_id, error=e.message)
+    return redirect("/requests/%d/messages" % message["request_id"])
 
 
 @web_bp.route("/me", methods=["GET"])
@@ -697,6 +701,58 @@ def cancel_request_page(request_id):
     except APIError as e:
         return _render_requests_error(user_id, e.message)
     return redirect("/requests")
+
+
+def _thread_context(conn, request_id, user_id):
+    """Everything the negotiation page shows about a request."""
+    row, participants = thread_participants(conn, request_id)
+    if user_id not in participants:
+        raise APIError(403, "Not a participant of this request")
+    item = conn.execute(
+        "SELECT * FROM Item WHERE id = ?", (row["target_item_id"],)
+    ).fetchone()
+    offered_item = None
+    if row["offered_item_id"] is not None:
+        offered_item = conn.execute(
+            "SELECT * FROM Item WHERE id = ?",
+            (row["offered_item_id"],),
+        ).fetchone()
+    trade = conn.execute(
+        "SELECT * FROM Trade WHERE request_id = ?", (request_id,)
+    ).fetchone()
+    other_ids = [
+        p for p in participants if p is not None and p != user_id
+    ]
+    names = display_names(conn, other_ids)
+    return {
+        "req": row,
+        "item": item,
+        "offered_item": offered_item,
+        "trade": trade,
+        "other_name": names.get(other_ids[0]) if other_ids else None,
+        "messages": list_messages(request_id, user_id),
+    }
+
+
+def _render_thread(request_id, user_id, error=None):
+    context = _thread_context(get_db(), request_id, user_id)
+    context["error"] = error
+    return render_template("request_messages.html", **context)
+
+
+@web_bp.route("/requests/<int:request_id>/messages", methods=["GET"])
+def request_messages_page(request_id):
+    return _render_thread(request_id, current_user_id())
+
+
+@web_bp.route("/requests/<int:request_id>/messages", methods=["POST"])
+def post_message_page(request_id):
+    user_id = current_user_id()
+    try:
+        post_message(request_id, user_id, request.form.get("content", ""))
+    except APIError as e:
+        return _render_thread(request_id, user_id, error=e.message)
+    return redirect("/requests/%d/messages" % request_id)
 
 
 @web_bp.route("/trades/<int:trade_id>/complete", methods=["POST"])
