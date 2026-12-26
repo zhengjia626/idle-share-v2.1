@@ -1,0 +1,204 @@
+# 指南：本地演示与测试（idle-share-v2）
+
+> 适用对象：需要快速看懂「这个站点长什么样、怎么跑起来、怎么验证」的人。
+> 适用版本：单机原型定位（Flask + SQLite 单进程），见 `CLAUDE.md`「当前状态」。
+> 关联文档：`docs/requirements/00-overview.md`（模块范围）、
+> `docs/design/17-negotiation-thread.md`（协商对话）、
+> `docs/design/14-wsgi-deployment.md`（部署形态）。
+
+## 1. 目标
+
+- 5 分钟内让一个没接触过的人看到**完整形态**的站点（不只是空列表）。
+- 演示环境**可重复、可重置**：一条命令重建数据集，不污染仓库数据。
+- 演示与自动化验证手段一一对应：手工看到的每一步都有测试兜底。
+
+## 2. 环境准备
+
+```bash
+cd ~/agent-work/sites/idle-share-v2
+.venv/bin/python -V                 # 需要 Python 3.12+
+.venv/bin/pip install -r requirements.txt
+```
+
+`.venv` 是仓库内固定解释器（见 `CLAUDE.md` §4），不要用系统 `python3`。
+
+## 3. 三种运行方式
+
+### 3.1 演示实例（推荐：数据与真实库隔离）
+
+```bash
+# 1) 生成演示数据（可重复执行，--reset 会先清空）
+.venv/bin/python scripts/seed_demo_data.py \
+    --db /tmp/idle-share-demo.db \
+    --uploads /tmp/idle-share-demo-uploads --reset
+
+# 2) 启动站点
+IDLE_SHARE_DB=/tmp/idle-share-demo.db \
+IDLE_SHARE_UPLOAD_DIR=/tmp/idle-share-demo-uploads \
+IDLE_SHARE_HOST=127.0.0.1 IDLE_SHARE_PORT=5001 \
+.venv/bin/python app.py
+```
+
+打开 <http://127.0.0.1:5001/>。演示数据全部落在 `/tmp`，不进仓库。
+
+### 3.2 自己的真实库（默认行为）
+
+```bash
+.venv/bin/python app.py       # 数据库 idle_share.db，上传目录 uploads/，端口 5001
+```
+
+常用环境变量：`IDLE_SHARE_HOST`、`IDLE_SHARE_PORT`、`IDLE_SHARE_DB`、
+`IDLE_SHARE_UPLOAD_DIR`、`IDLE_SHARE_TOKEN_FILE`（Basic Auth）、
+`IDLE_SHARE_COOKIE_SECURE`。
+
+### 3.3 生产形态（仅用于演示部署差异）
+
+```bash
+IDLE_SHARE_DB=/tmp/idle-share-demo.db \
+IDLE_SHARE_UPLOAD_DIR=/tmp/idle-share-demo-uploads \
+.venv/bin/gunicorn "app:create_app()" -w 2 -b 127.0.0.1:5003 --access-logfile -
+```
+
+注意：当前定位是**单机 SQLite 单进程**，gunicorn 多 worker 只作形态演示；
+真正多实例需要 PostgreSQL，且该方向已冻结（见 `CLAUDE.md`「当前状态」）。
+
+## 4. 演示账号与数据覆盖
+
+三个演示账号密码统一为 `demo1234`：
+
+| 账号 | 演示角色 | 拥有的物品 |
+|---|---|---|
+| `linxiao` | 发布者 / 卖家 | 北欧风床头灯、《人类简史》精装版 |
+| `chenmo` | 买家（成交 + 协商） | 捷安特通勤自行车、折叠办公椅 |
+| `suqing` | 互换者 | Kindle Paperwhite 4、宜家白橡木小方桌 |
+
+`scripts/seed_demo_data.py` 生成的数据与页面：
+
+| 数据 | 数量 | 可见页面 | 对应需求 |
+|---|---|---|---|
+| 分类 | 6 | 首页筛选、发布页下拉 | `01-publish-browse.md` |
+| 物品（带 PNG 图片） | 6 条，其中 1 条因交易完成已下架，首页可见 5 条 | `/`、`/items/<id>`、`/items/mine` | `01-publish-browse.md` |
+| 成交请求（已接受 + 3 条协商消息，交易待处理） | 1 | `/requests`、`/requests/<id>/messages` | `02-exchange-request.md`、`04-notifications.md` |
+| 交换请求（待处理，已指定交换物） | 1 | `/requests` | `02-exchange-request.md` |
+| 成交请求（已完成并评价） | 1 | `/requests`、`/trades` | `03-transaction-order.md` |
+| 交易（1 笔待处理 / 1 笔已完成） | 2 | `/trades`、`/trades/<id>` | `03-transaction-order.md` |
+| 评价（5 星 + 文字） | 1 | `/trades/<id>`、`/me` | `06-reviews.md` |
+| 站内通知（请求 / 消息 / 交易事件） | 10 | `/notifications` | `04-notifications.md` |
+
+## 5. 演示脚本（约 8 分钟走查）
+
+> 建议两个浏览器窗口（或一个普通窗口 + 一个隐身窗口）分别登录不同账号，
+> 便于演示「双方协商」。
+
+### 步骤 1 — 匿名浏览（不登录）
+
+1. 打开 `/`：看到 5 件在售物品的列表、分类、发布时间（另有 1 件因交易完成已下架）。
+2. 点进 `/items/1`：看到图片、描述、期望成交方式、状态。
+3. 直接访问 `/items/new`：应被重定向到 `/login`（写操作必须登录，guest 回退已移除）。
+
+### 步骤 2 — 注册 / 登录
+
+1. `/register` 注册一个自己的账号（如 `me`）。
+2. `/login` 登录演示账号 `linxiao` / `demo1234`。
+
+### 步骤 3 — 发布物品 + 上传图片
+
+1. `/items/new` 填写名称、分类、期望成交方式、描述 → 发布。
+2. 在 `/items/mine` 里对刚发布的物品做「编辑 / 下架 / 删除」。
+3. 上传图片：API `POST /api/items/<id>/images`（字段名 `image`，仅 jpg/png，
+   校验扩展名 + 5MB 上限 + 文件头签名）。
+
+### 步骤 4 — 发起请求（成交 / 交换）
+
+1. 在他人物品详情页（需登录）底部填「请求类型」：`交换（以物易物）` 或 `直接申领`；
+   选「交付方式」：`自提 / 邮寄 / 线下交换`，点「发起请求」。
+2. 选「交换」时必须选一件**自己**的物品作为「交换物」（否则 400）。
+3. 发起后 `/requests` 出现该请求，状态 `待处理`。
+
+### 步骤 5 — 协商对话（本项目的核心体验）
+
+1. 对方账号登录后，在 `/notifications` 看到 `request_created` 通知，
+   点「查看协商」进入 `/requests/<id>/messages`。
+2. 在线程里发言；对方收到 `message` 通知。
+3. 也可直接在通知上「回复」——**回复通知 = 在请求线程里追加消息**，
+   不会再产生孤立的 `reply` 通知（见 `17-negotiation-thread.md` D-MSG-2）。
+4. 演示要点：协商记录在请求上，请求被拒绝 / 取消后线程仍保留。
+
+### 步骤 6 — 接受 → 交易流转 → 完成 → 评价
+
+1. 发布者在 `/requests/<id>` 点「接受」→ 自动创建交易（`待处理`）。
+2. `/trades` 查看交易；双方任一方确认（`accept`）后可「完成」。
+3. 完成后，**目标物品**（交换请求则连交换物一起）自动下架，相关的待处理请求自动取消。
+4. `/trades/<id>/review` 提交 1–5 星评价；同一交易每人只能评一次。
+
+### 步骤 7 — 个人中心与信任度
+
+`/me` 查看我的物品 / 请求 / 交易 / 收到的评价，可修改显示名称与简介。
+
+### 步骤 8 — 权限边界（可当场验证的负例）
+
+| 场景 | 期望结果 |
+|---|---|
+| 非发布者编辑 / 下架 / 删除他人物品 | 403，数据不变 |
+| 非目标物品发布者响应他人请求 | 403，不创建交易 |
+| 非请求发起人取消 / 改成交方式 | 403 |
+| 权限正确但状态不符（如取消已接受请求） | 409（权限先于状态） |
+| 匿名调用任何写接口 | 302 跳登录 / 401 |
+
+## 6. 自动化验证（与 CI 对齐）
+
+```bash
+.venv/bin/python -m pytest -q                  # 单元 + 接口测试
+.venv/bin/python -m flake8 app tests scripts   # lint
+.venv/bin/python scripts/smoke_e2e.py           # 端到端冒烟
+python scripts/pg_e2e_smoke.py <postgres-dsn>  # PostgreSQL 冒烟（需真实 PG）
+```
+
+| 命令 | 作用 | 期望输出 | 对应 CI |
+|---|---|---|---|
+| `pytest -q` | 全部自动化测试 | 全部 passed | `test` job |
+| `flake8 app tests scripts` | 静态检查 | 无输出 | `test` job |
+| `scripts/smoke_e2e.py` | 走完整业务链路的冒烟 | `SMOKE PASSED (11 checks)` | 本地执行 |
+| `scripts/pg_e2e_smoke.py <dsn>` | SQLite → PostgreSQL 搬家 + PG 后端冒烟 | 断言全部通过 | `postgres-e2e` job |
+
+`scripts/smoke_e2e.py` 覆盖的 11 项：注册双方 → 建分类与物品 → 发起请求 →
+接受并生成交易 → 完成交易 → 评价 → 通知事件 → 个人中心汇总 →
+匿名写操作需登录 → 交换完成后双方物品下架 → 协商线程与通知回复。
+
+> 沙箱环境提示：某些受限运行环境无法在系统临时目录创建 `pytest` 的
+> `tmp_path`，会报 `FileExistsError`。加 `--basetemp=.pytest_tmp` 即可
+> （用完删除；该目录已在 `.gitignore` 之外，勿提交）。
+
+## 7. 数据重置
+
+| 对象 | 做法 |
+|---|---|
+| 演示库 | 重跑 `scripts/seed_demo_data.py ... --reset` |
+| 真实库 | 备份后删除 `idle_share.db`（已被 `.gitignore` 忽略） |
+| 上传文件 | 删除 `uploads/`（同样被忽略）；演示库用 `--uploads` 指定目录 |
+| 全量重置 | `git clean -xdn` 先看清单，确认后再执行 |
+
+`.gitignore` 已忽略 `*.db`、`uploads/`、`.pytest_cache/` 等运行期产物，
+提交前用 `git status` 复核一次即可。
+
+## 8. 常见问题
+
+| 现象 | 原因与处理 |
+|---|---|
+| 端口被占用 / 连不上 | 换端口：`IDLE_SHARE_PORT=5002 .venv/bin/python app.py` |
+| 列表有物品但图片 404 | `IDLE_SHARE_UPLOAD_DIR` 必须与 seed 时的 `--uploads` 一致 |
+| 匿名点「发布」被弹到登录页 | 预期行为：写操作要求登录，guest 回退已移除 |
+| 演示库数据重复累加 | seed 时加 `--reset` |
+| 交换请求报「Offered item is not yours」 | 交换物必须是**发起人自己**的物品 |
+| 演示时切到别的账号就看不到数据 | 每个账号只能看到与自己相关的请求 / 交易 / 通知（按角色鉴权） |
+
+## 9. 演示自查清单
+
+- [ ] 首页能看到 5 件在售物品，图片可正常显示
+- [ ] 未登录访问写操作被拦到登录页
+- [ ] 交换请求必须带交换物
+- [ ] 协商发言在请求线程里可见，通知可跳转回线程
+- [ ] 接受请求后自动生成交易，完成后物品下架
+- [ ] 评价只可提交一次，且能在个人中心看到
+- [ ] 越权操作返回 403、状态冲突返回 409
+- [ ] `pytest` / `flake8` / `smoke_e2e.py` 三条命令全绿

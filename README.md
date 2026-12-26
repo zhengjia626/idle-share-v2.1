@@ -52,6 +52,24 @@ idle-share-secret
 
 未设置 `IDLE_SHARE_TOKEN_FILE` 时行为与本地运行完全一致（不启用 Basic Auth）。
 
+## 本地演示
+
+```bash
+# 生成演示数据（落在 /tmp，不污染仓库；--reset 可重复重建）
+.venv/bin/python scripts/seed_demo_data.py \
+    --db /tmp/idle-share-demo.db \
+    --uploads /tmp/idle-share-demo-uploads --reset
+
+# 启动并打开 http://127.0.0.1:5001/
+IDLE_SHARE_DB=/tmp/idle-share-demo.db \
+IDLE_SHARE_UPLOAD_DIR=/tmp/idle-share-demo-uploads \
+.venv/bin/python app.py
+```
+
+演示账号 `linxiao` / `chenmo` / `suqing`，密码统一 `demo1234`。
+完整走查脚本、页面地图与自动化验证命令见
+[docs/design/18-local-demo-and-test-guide.md](docs/design/18-local-demo-and-test-guide.md)。
+
 ## 一键验收
 
 以下三条命令均须全绿：
