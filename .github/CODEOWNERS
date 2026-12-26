@@ -1,0 +1,18 @@
+# 代码归属（CODEOWNERS）
+# 私有仓库需 GitHub Pro/Team 才能强制生效，此文件主要作为「谁负责哪块」的公开约定。
+# 详细分工见 CONTRIBUTING.md §4。
+
+# 基础设施（schema / 配置 / 脚本 / CI）
+/app/db.py            @zhengjia626
+/app/config.py        @zhengjia626
+/app/__init__.py      @zhengjia626
+/scripts/             @zhengjia626
+/.github/             @zhengjia626
+/tests/               @zhengjia626
+
+# 协作规范
+/CLAUDE.md            @zhengjia626
+/CONTRIBUTING.md      @zhengjia626
+
+# 其余业务代码默认归属
+*                     @zhengjia626

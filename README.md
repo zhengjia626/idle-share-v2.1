@@ -70,6 +70,18 @@ IDLE_SHARE_UPLOAD_DIR=/tmp/idle-share-demo-uploads \
 完整走查脚本、页面地图与自动化验证命令见
 [docs/design/18-local-demo-and-test-guide.md](docs/design/18-local-demo-and-test-guide.md)。
 
+## 协作开发
+
+多智能体并行推进规范见 [CONTRIBUTING.md](CONTRIBUTING.md)（分支 / PR / 文件所有权 / 验收门禁）
+与 `CLAUDE.md` §3.1；PR 模板见 `.github/PULL_REQUEST_TEMPLATE.md`。
+
+```bash
+git checkout -b feature/<scope>-<简述>   # 一任务一分支
+# ... 实现 + 验证 ...
+git push -u origin feature/<scope>-<简述>
+# 开 PR，等 test 与 postgres-e2e 两个 job 通过后合入 main
+```
+
 ## 一键验收
 
 以下三条命令均须全绿：

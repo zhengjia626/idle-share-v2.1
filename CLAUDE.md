@@ -1,6 +1,7 @@
 # idle-share-v2 — 项目工作规范
 
-> 工作模式：**Claude 自主推进**（不设 WorkBuddy 协同派单，无派单信封、无决策门、无 wrapper 证据链）。
+> 工作模式：**Claude 自主推进**（不设 WorkBuddy 协同派单，无派单信封、无决策门、无 wrapper 证据链）；
+> 需要多智能体并行时切换为 **GitHub PR 模式**，见 §3.1 与 `CONTRIBUTING.md`。
 > 本文件是项目唯一规范来源；Claude Code 在任意子目录启动都会向上查找到本文件。
 
 ## 1. 仓库定位
@@ -15,17 +16,21 @@
 .
 ├── CLAUDE.md              # 本文件
 ├── README.md              # 项目说明
+├── CONTRIBUTING.md        # 协作规范（分支 / PR / 文件所有权 / 验收门禁）
 ├── .gitignore
-├── .github/workflows/ci.yml  # CI（flake8 + pytest）
+├── .github/
+│   ├── workflows/ci.yml   # CI（flake8 + pytest、postgres-e2e）
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── CODEOWNERS
 ├── app.py                 # 启动入口（跨机绑定 / Basic Auth 配置）
 ├── requirements.txt
 ├── app/                   # 应用代码（Flask 蓝图：auth / items / requests / trades / notifications / messages / me / reviews / web）
 ├── templates/             # Jinja2 模板
 ├── static/                # 静态资源
-├── scripts/               # 端到端冒烟脚本
+├── scripts/               # 端到端冒烟脚本、演示数据种子脚本
 ├── docs/
 │   ├── requirements/      # 需求文档（SRS / 用户故事 / 验收标准）
-│   └── design/            # 设计文档（ADR / API 契约 / 数据模型）
+│   └── design/            # 设计文档（ADR / API 契约 / 数据模型 / 演示指南）
 └── tests/                 # 测试
 ```
 
@@ -43,6 +48,20 @@ Claude 独立完成全流程，无需派单或审批：
 5. 自检 → `git status` + `git diff` 复核改动范围。
 6. 提交 → `git commit`，消息格式 `type(scope): 描述`。
 7. 遇到不可逆操作（`git push` / 删除历史 / 强制重置）→ 停下来向用户确认，不自行执行。
+
+### 3.1 多智能体并行模式（GitHub PR）
+
+当同一仓库需要多个 agent 同时推进时，改用「一任务一分支一 PR」：
+
+1. **分支**：从 `main` 切 `feature/<scope>-<简述>`；禁止直推 `main`。
+2. **文档先行不变**：实现前先落盘 `docs/requirements/` 或 `docs/design/` 文档，PR 需引用对应章节。
+3. **文件所有权**：同一文件同一时间只允许一名 agent 改动；分工表与合并顺序见 `CONTRIBUTING.md` §4。
+   高危热点：`app/web.py`（页面路由集中，约 930 行）、`app/db.py`（schema）、`templates/*`。
+4. **改表结构**：由一名 agent 串行处理 `app/db.py`，其余 agent 不得并行改动 schema。
+5. **本地隔离**：每人用独立数据库（`IDLE_SHARE_DB=/tmp/idle-share-$USER.db`），避免争用同一 SQLite 文件。
+6. **验收证据**：PR 必须贴 `pytest` / `flake8` / `smoke_e2e.py` 实际输出（模板见 `.github/PULL_REQUEST_TEMPLATE.md`）。
+7. **合并门禁**：`main` 分支保护要求 `test` 与 `postgres-e2e` 两个 CI job 通过。
+8. **推送**：受沙箱限制时 `~/.ssh` 私钥不可读，`git push` 会失败 → 需在有凭据的终端推送或先关闭沙箱；推送前仍需向用户确认。
 
 ## 4. 技术约定
 
