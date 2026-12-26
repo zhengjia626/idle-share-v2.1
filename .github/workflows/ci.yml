@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,7 +30,7 @@ jobs:
       - name: Lint with flake8
         run: flake8 app tests scripts
       - name: Run tests with pytest
-        run: pytest
+        run: python -m pytest
 
   postgres-e2e:
     runs-on: ubuntu-latest
