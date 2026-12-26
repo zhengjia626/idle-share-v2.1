@@ -165,6 +165,10 @@ python scripts/pg_e2e_smoke.py <postgres-dsn>  # PostgreSQL 冒烟（需真实 P
 接受并生成交易 → 完成交易 → 评价 → 通知事件 → 个人中心汇总 →
 匿名写操作需登录 → 交换完成后双方物品下架 → 协商线程与通知回复。
 
+seed 演示数据集（`scripts/seed_demo_data.py`）由 `tests/test_seed_demo_data.py`
+断言：分类 6、用户 3、物品 6（其中 1 条已下架，首页可见 5 条）、图片 6、
+请求 3、协商消息 4、交易 2、评价 1、通知 10。
+
 > 沙箱环境提示：某些受限运行环境无法在系统临时目录创建 `pytest` 的
 > `tmp_path`，会报 `FileExistsError`。加 `--basetemp=.pytest_tmp` 即可
 > （用完删除；该目录已在 `.gitignore` 之外，勿提交）。
