@@ -44,6 +44,7 @@ from .requests import (
     REQUEST_STATUSES,
 )
 from .notifications import (
+    count_unread_for,
     fetch_notification,
     list_notifications_for,
     mark_notification_read,
@@ -145,8 +146,12 @@ def render_page_error(error):
 
 @web_bp.app_context_processor
 def inject_nav_user():
-    """Expose the logged-in user to every template (None if anonymous)."""
-    return {"nav_user": current_user()}
+    """Expose the logged-in user and unread notification count to templates."""
+    user = current_user()
+    nav_unread = 0
+    if user is not None:
+        nav_unread = count_unread_for(user["id"])
+    return {"nav_user": user, "nav_unread": nav_unread}
 
 
 def trade_participants(trade_id):

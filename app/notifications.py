@@ -40,6 +40,17 @@ def list_notifications_for(user_id):
     return [serialize_notification(row) for row in rows]
 
 
+def count_unread_for(user_id):
+    """Return the number of unread notifications for the given user."""
+    conn = get_db()
+    row = conn.execute(
+        "SELECT COUNT(*) AS c FROM Notification"
+        " WHERE recipient_id = ? AND is_read = 0",
+        (user_id,),
+    ).fetchone()
+    return row["c"] if row is not None else 0
+
+
 def mark_notification_read(notification_id):
     conn = get_db()
     conn.execute(
