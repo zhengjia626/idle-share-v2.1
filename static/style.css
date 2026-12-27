@@ -382,3 +382,70 @@ tr.unread td { background: #fef3c7; }
   .my-item-card { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
   .item-actions { align-self: flex-start; }
 }
+
+/* ---------- 协商对话气泡 ---------- */
+.message-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 420px;
+  overflow-y: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  background: #f8fafc;
+  margin: 0.75rem 0;
+}
+.message {
+  display: flex;
+  align-items: flex-end;
+}
+.message-own { flex-direction: row-reverse; }
+.message-other { flex-direction: row; }
+.message-bubble {
+  max-width: 70%;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.75rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+.message-own .message-bubble {
+  background: #2563eb;
+  color: #fff;
+  border-bottom-right-radius: 0.25rem;
+}
+.message-other .message-bubble {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-bottom-left-radius: 0.25rem;
+}
+.message-sender {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-bottom: 0.15rem;
+  opacity: 0.8;
+}
+.message-own .message-sender { color: #bfdbfe; }
+.message-other .message-sender { color: #64748b; }
+.message-time {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  margin-top: 0.25rem;
+  display: block;
+}
+.message-own .message-time { text-align: right; }
+.message-other .message-time { text-align: left; }
+.message-form {
+  margin-top: 1rem;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.message-form textarea {
+  flex: 1;
+  min-width: 200px;
+  min-height: 80px;
+}

@@ -188,3 +188,5 @@ def test_table_pages_render(app, client):
         resp = client.get(path)
         assert resp.status_code == 200, path
         assert needle in resp.data, path
+
+

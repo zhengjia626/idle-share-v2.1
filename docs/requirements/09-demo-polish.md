@@ -26,6 +26,13 @@
 | 物品详情 `/items/<id>` | 物品拥有者可在详情页上传图片（新增页面路由 `POST /items/<id>/images`，复用现有图片校验与存储逻辑，上传后重定向回详情页）。 |
 | 通知/请求/交易/个人中心页 | `notifications.html`、`requests.html`、`trades.html`、`me.html` 的裸表格改为卡片/样式统一，关键信息（如物品名称、对方昵称）更易读。 |
 
+### 第三批（本轮）
+
+| 模块 | 打磨点 |
+|------|--------|
+| 协商对话 `/requests/<id>/messages` | 消息改为气泡式布局：自己发言靠右（品牌色），对方发言靠左（浅灰），每条显示发送者与时间；突出「请求级协商对话」核心体验。 |
+| 协商对话页面渲染 | 气泡容器 `.message-thread`，每条消息带 `.message-bubble`（品牌色/浅灰背景）、`.message-sender`（"我"/对方）与 `.message-time` 时间戳；底部发送表单保留。 |
+
 ## 3. 非范围（out-of-scope）
 
 - 不新增/修改 `/api/` 接口（`app/items.py` 等 API 蓝图不动；仅新增页面路由 `web.py`）。
@@ -46,9 +53,11 @@
 | AC-6 | 物品详情页包含物品图片 `img` 标签。 | 同上：访问 `/items/<id>`，断言 `b"<img"`。 |
 | AC-7 | 物品拥有者在详情页可上传图片，上传后详情页展示新图。 | `tests/test_web_demo_polish.py`：登录拥有者，POST 图片到 `/items/<id>/images` 断言 302 重定向；再 GET 详情页断言包含上传图片 URL。非拥有者上传断言 403。 |
 | AC-8 | 通知/请求/交易/个人中心页渲染无误且包含关键信息。 | 同上：登录后分别访问 `/notifications`、`/requests`、`/trades`、`/me`，断言 200 且包含对应关键字节。 |
+| AC-9 | 协商对话页按发送方左右分置消息气泡：自己发言靠右、对方发言靠左，每条含发送者与时间。 | `tests/test_web_demo_polish.py`：登录双方、在线程内发言，断言 HTML 包含 `message-own` / `message-other` 类及发送者字节。 |
+| AC-9 | 协商对话页按发送方左右分置消息气泡：自己发言靠右、对方发言靠左，每条含发送者与时间。 | `tests/test_web_demo_polish.py`：登录双方、在线程内发言，断言 HTML 包含 `message-own` / `message-other` 类及发送者字节。 |
 
 全量 `pytest -q`、`flake8 app tests scripts`、及 `scripts/smoke_e2e.py` 均须全绿。
 
 ## 5. 优先级
 
-P0：AC-1 首页卡片 + AC-5 基础样式（演示首屏最直观）。P1：AC-3 未读数、AC-4 操作按钮、AC-6 详情主图、AC-7 图片上传入口。P2：AC-2 空状态、AC-8 其余页面美化。
+P0：AC-1 首页卡片 + AC-5 基础样式（演示首屏最直观）。P1：AC-3 未读数、AC-4 操作按钮、AC-6 详情主图、AC-7 图片上传入口、AC-9 协商对话气泡（核心体验）。P2：AC-2 空状态、AC-8 其余页面美化。

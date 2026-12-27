@@ -46,6 +46,18 @@
 - `templates/notifications.html`、`requests.html`、`trades.html`、`me.html`：表格页样式统一，关键信息（物品名称、对方昵称）更易读。
 - `tests/test_web_demo_polish.py`：新增 AC-7、AC-8 对应测试。
 
+### 第三批（本轮）
+
+- `templates/request_messages.html`：消息气泡式布局（`message-own` 右侧品牌色、`message-other` 左侧浅灰），每条显示发送者与时间。
+- `static/style.css`：追加消息气泡与对话容器样式。
+- `tests/test_web_demo_polish.py`：新增 AC-9 对应测试。
+
+### 第三批（本轮）
+
+- `templates/request_messages.html`：消息气泡式布局（`message-own` 右侧品牌色、`message-other` 左侧浅灰），每条显示发送者与时间。
+- `static/style.css`：追加消息气泡与对话容器样式。
+- `tests/test_web_demo_polish.py`：新增 AC-9 对应测试。
+
 ## 5. 验收
 
 - `pytest -q` 全绿（含新增 `test_web_demo_polish.py`）。

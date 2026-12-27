@@ -5,7 +5,7 @@
 <p class="error">{{ error }}</p>
 {% endif %}
 <h2>请求 #{{ req.id }}</h2>
-<ul>
+<ul class="request-summary">
   <li>类型：{{ "直接申领" if req.request_type == "成交" else "交换" }}</li>
   <li>目标物品：
     {% if item %}<a href="/items/{{ item.id }}">{{ item.name }}</a>（{{ item.status }}）{% else %}（已删除）{% endif %}
@@ -19,21 +19,25 @@
   <li>对方：{{ other_name if other_name else "（无）" }}</li>
 </ul>
 <h2>消息</h2>
-<table>
-  <tr><th>发送者</th><th>内容</th><th>时间</th></tr>
+<div class="message-thread">
 {% for m in messages %}
-  <tr>
-    <td>{{ m.sender_name }}</td>
-    <td>{{ m.content }}</td>
-    <td>{{ m.created_at }}</td>
-  </tr>
+  {% set own = nav_user and m.sender_id == nav_user.id %}
+  <div class="message {{ 'message-own' if own else 'message-other' }}">
+    <div class="message-bubble">
+      <span class="message-sender">{{ "我" if own else (m.sender_name or "对方") }}</span>
+      <span class="message-content">{{ m.content }}</span>
+    </div>
+    <span class="message-time">{{ m.created_at }}</span>
+  </div>
 {% else %}
-  <tr><td colspan="3">暂无消息</td></tr>
+  <div class="empty-state" style="text-align:center;padding:1rem;color:#6b7280;">
+    暂无消息，开始第一条协商吧。
+  </div>
 {% endfor %}
-</table>
-<form method="post" action="/requests/{{ req.id }}/messages">
-  <textarea name="content" rows="3" cols="40"></textarea><br>
-  <button type="submit">发送</button>
+</div>
+<form method="post" action="/requests/{{ req.id }}/messages" class="message-form">
+  <textarea name="content" rows="3" placeholder="输入消息…"></textarea><br>
+  <button type="submit" class="btn">发送</button>
 </form>
-<a href="/requests">返回请求列表</a>
+<a href="/requests" class="btn btn-ghost">返回请求列表</a>
 {% endblock %}
