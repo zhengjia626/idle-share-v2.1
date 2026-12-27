@@ -17,6 +17,8 @@ instance/
 
 # Test / coverage
 .pytest_cache/
+.pytest_tmp/
+.pytest_tmp_*/
 .coverage
 htmlcov/
 .mypy_cache/
