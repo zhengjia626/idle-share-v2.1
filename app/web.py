@@ -34,6 +34,7 @@ from .items import (
     query_items,
     serialize_item,
     serialize_items,
+    upload_item_image_file,
     update_item_fields,
 )
 from .requests import (
@@ -44,6 +45,7 @@ from .requests import (
     REQUEST_STATUSES,
 )
 from .notifications import (
+    count_unread_for,
     fetch_notification,
     list_notifications_for,
     mark_notification_read,
@@ -145,8 +147,12 @@ def render_page_error(error):
 
 @web_bp.app_context_processor
 def inject_nav_user():
-    """Expose the logged-in user to every template (None if anonymous)."""
-    return {"nav_user": current_user()}
+    """Expose the logged-in user and unread notification count to templates."""
+    user = current_user()
+    nav_unread = 0
+    if user is not None:
+        nav_unread = count_unread_for(user["id"])
+    return {"nav_user": user, "nav_unread": nav_unread}
 
 
 def trade_participants(trade_id):
@@ -349,12 +355,16 @@ def _render_item_detail(conn, item_id, error=None):
         abort(404)
     data = serialize_item(conn, row)
     data["category_name"] = data.get("category", "")
+    user = current_user()
+    can_upload = user is not None and data.get("seller_id") == user["id"]
+    status = error.status_code if hasattr(error, "status_code") else 200
     return render_template(
         "item_detail.html",
         item=data,
         my_items=_offerable_items(conn, item_id),
+        can_upload=can_upload,
         error=error,
-    )
+    ), status
 
 
 @web_bp.route("/items/<int:item_id>", methods=["GET"])
@@ -482,6 +492,17 @@ def archive_item_page(item_id):
     except APIError as e:
         return _render_my_items_error(user_id, e.message)
     return redirect("/items/mine")
+
+
+@web_bp.route("/items/<int:item_id>/images", methods=["POST"])
+def upload_item_image_page(item_id):
+    user_id = current_user_id()
+    try:
+        file = request.files.get("image")
+        upload_item_image_file(get_db(), item_id, file, user_id)
+    except APIError as e:
+        return _render_item_detail(get_db(), item_id, error=e)
+    return redirect("/items/%d" % item_id)
 
 
 @web_bp.route("/items/<int:item_id>/delete", methods=["POST"])

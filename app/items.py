@@ -53,6 +53,44 @@ def image_extension(filename):
     return None
 
 
+def upload_item_image_file(conn, item_id, file, user_id):
+    """Upload an image for an item owned by the given user.
+
+    Shared by the API route and the page route. Validates ownership,
+    file type/size/signature, stores the file and inserts an ItemImage row.
+    Returns the serialized item.
+    """
+    row = owned_item_row(conn, item_id, user_id)
+    if row["status"] != "正常":
+        raise APIError(404, "Item not found")
+    if file is None or file.filename == "":
+        raise APIError(400, "No file part")
+    ext = image_extension(os.path.basename(file.filename or ""))
+    if ext is None:
+        raise APIError(
+            422, "Invalid image file; only jpg or png is supported"
+        )
+    # 只多读 1 字节即可判断超限，避免把超大文件整体读入内存
+    data = file.read(MAX_IMAGE_SIZE + 1)
+    if len(data) > MAX_IMAGE_SIZE:
+        raise APIError(422, "Image exceeds 5MB limit")
+    if not data.startswith(IMAGE_SIGNATURES[ext]):
+        raise APIError(
+            422, "File content is not a valid %s image" % ext
+        )
+    stored_name = "%s.%s" % (uuid.uuid4().hex, ext)
+    upload_folder = current_app.config["UPLOAD_FOLDER"]
+    os.makedirs(upload_folder, exist_ok=True)
+    with open(os.path.join(upload_folder, stored_name), "wb") as f:
+        f.write(data)
+    conn.execute(
+        "INSERT INTO ItemImage (item_id, url) VALUES (?, ?)",
+        (item_id, "/uploads/" + stored_name),
+    )
+    conn.commit()
+    return serialize_item(conn, row)
+
+
 def owned_item_row(conn, item_id, user_id):
     """Return the item when the given user published it.
 
@@ -190,45 +228,11 @@ def query_items(conn, category=None, keyword=None,
 @item_bp.route("/<int:item_id>/images", methods=["POST"])
 @token_required
 def upload_item_image(item_id):
-    conn = get_db()
-    row = conn.execute(
-        "SELECT * FROM Item WHERE id = ? AND status = '正常'",
-        (item_id,),
-    ).fetchone()
-    if row is None:
-        raise APIError(404, "Item not found")
-    if row["seller_id"] != g.current_user["id"]:
-        raise APIError(403, "Not the item owner")
     file = request.files.get("image")
-    if file is None or file.filename == "":
-        raise APIError(400, "No file part")
-    ext = image_extension(os.path.basename(file.filename or ""))
-    if ext is None:
-        raise APIError(
-            422, "Invalid image file; only jpg or png is supported"
-        )
-    # 只多读 1 字节即可判断超限，避免把超大文件整体读入内存
-    data = file.read(MAX_IMAGE_SIZE + 1)
-    if len(data) > MAX_IMAGE_SIZE:
-        raise APIError(422, "Image exceeds 5MB limit")
-    if not data.startswith(IMAGE_SIGNATURES[ext]):
-        raise APIError(
-            422, "File content is not a valid %s image" % ext
-        )
-    stored_name = "%s.%s" % (uuid.uuid4().hex, ext)
-    upload_folder = current_app.config["UPLOAD_FOLDER"]
-    os.makedirs(upload_folder, exist_ok=True)
-    with open(os.path.join(upload_folder, stored_name), "wb") as f:
-        f.write(data)
-    conn.execute(
-        "INSERT INTO ItemImage (item_id, url) VALUES (?, ?)",
-        (item_id, "/uploads/" + stored_name),
+    item = upload_item_image_file(
+        get_db(), item_id, file, g.current_user["id"]
     )
-    conn.commit()
-    item = conn.execute(
-        "SELECT * FROM Item WHERE id = ?", (item_id,)
-    ).fetchone()
-    return jsonify(serialize_item(conn, item)), 201
+    return jsonify(item), 201
 
 
 @item_bp.route("", methods=["GET"])

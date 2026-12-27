@@ -3,24 +3,29 @@
 <h1>我的物品</h1>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 {% if items %}
-<ul>
+<ul class="my-items-list">
 {% for item in items %}
-  <li>
+  <li class="my-item-card">
     <a href="/items/{{ item.id }}">{{ item.name }}</a>
-    （{{ item.status }}）
-    {% if item.status == "正常" %}
-      <a href="/items/{{ item.id }}/edit">编辑</a>
-      <form method="post" action="/items/{{ item.id }}/archive" style="display:inline">
-        <button type="submit">下架</button>
+    <span class="badge badge-{{ item.status }}">{{ item.status }}</span>
+    <div class="item-actions">
+      {% if item.status == "正常" %}
+        <a href="/items/{{ item.id }}/edit" class="btn btn-sm">编辑</a>
+        <form method="post" action="/items/{{ item.id }}/archive" style="display:inline">
+          <button type="submit" class="btn btn-sm btn-ghost">下架</button>
+        </form>
+      {% endif %}
+      <form method="post" action="/items/{{ item.id }}/delete" style="display:inline" onsubmit="return confirm('确定删除该物品吗？');">
+        <button type="submit" class="btn btn-sm btn-danger">删除</button>
       </form>
-    {% endif %}
-    <form method="post" action="/items/{{ item.id }}/delete" style="display:inline">
-      <button type="submit">删除</button>
-    </form>
+    </div>
   </li>
 {% endfor %}
 </ul>
 {% else %}
-<p>暂无物品。</p>
+<div class="empty-state">
+  <p>暂无物品。</p>
+  <a href="/items/new" class="btn">立即发布</a>
+</div>
 {% endif %}
 {% endblock %}

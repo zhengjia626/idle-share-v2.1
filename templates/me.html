@@ -10,23 +10,26 @@
   <input type="text" name="display_name" value="{{ user.display_name or '' }}">
   <label>简介</label>
   <textarea name="bio">{{ user.bio or "" }}</textarea>
-  <button>保存</button>
+  <button type="submit" class="btn">保存</button>
 </form>
 <h2>我的发布</h2>
+<div class="table-card">
 <table>
   <tr><th>ID</th><th>名称</th><th>状态</th><th>时间</th></tr>
 {% for item in summary["items"] %}
   <tr>
     <td>{{ item.id }}</td>
     <td>{{ item.name }}</td>
-    <td>{{ item.status }}</td>
+    <td><span class="status-badge status-badge-{{ item.status }}">{{ item.status }}</span></td>
     <td>{{ item.created_at }}</td>
   </tr>
 {% else %}
   <tr><td colspan="4">暂无发布</td></tr>
 {% endfor %}
 </table>
+</div>
 <h2>我的请求</h2>
+<div class="table-card">
 <table>
   <tr><th>ID</th><th>目标物品</th><th>类型</th><th>状态</th><th>时间</th></tr>
 {% for r in summary["requests"] %}
@@ -34,25 +37,28 @@
     <td>{{ r.id }}</td>
     <td>{{ r.target_item_id }}</td>
     <td>{{ "直接申领" if r.request_type == "成交" else "交换" }}</td>
-    <td>{{ r.status }}</td>
+    <td><span class="status-badge status-badge-{{ r.status }}">{{ r.status }}</span></td>
     <td>{{ r.created_at }}</td>
   </tr>
 {% else %}
   <tr><td colspan="5">暂无请求</td></tr>
 {% endfor %}
 </table>
+</div>
 <h2>我的交易</h2>
+<div class="table-card">
 <table>
   <tr><th>ID</th><th>请求 ID</th><th>状态</th><th>完成时间</th></tr>
 {% for t in summary["trades"] %}
   <tr>
     <td>{{ t.id }}</td>
     <td>{{ t.request_id }}</td>
-    <td>{{ t.status }}</td>
+    <td><span class="status-badge status-badge-{{ t.status }}">{{ t.status }}</span></td>
     <td>{{ t.completed_at if t.completed_at else "—" }}</td>
   </tr>
 {% else %}
   <tr><td colspan="4">暂无交易</td></tr>
 {% endfor %}
 </table>
+</div>
 {% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>闲置物品列表</h1>
-<form method="get" action="/">
+<form method="get" action="/" class="search-form">
   <input type="text" name="q" value="{{ q }}" placeholder="搜索名称或描述">
   <select name="category">
     <option value="">全部分类</option>
@@ -9,21 +9,43 @@
       <option value="{{ c }}"{% if c == category %} selected{% endif %}>{{ c }}</option>
     {% endfor %}
   </select>
-  <button>搜索</button>
+  <button type="submit">搜索</button>
   {% if q or category %}
-    <a href="/">清除筛选</a>
+    <a href="/" class="btn btn-ghost">清除筛选</a>
   {% endif %}
 </form>
-<ul>
+
+{% if items %}
+<div class="item-grid">
 {% for item in items %}
-  <li>
-    <a href="/items/{{ item.id }}">{{ item.name }}</a>
-    — {{ item.category_name }} — {{ item.created_at }}
-  </li>
-{% else %}
-  <li>{% if q or category %}暂无匹配物品{% else %}暂无物品{% endif %}</li>
+  <a href="/items/{{ item.id }}" class="item-card">
+    {% set img = item.images[0] if item.images else "" %}
+    {% if img %}
+      <img src="{{ img }}" alt="{{ item.name }}" class="item-card-image">
+    {% else %}
+      <div class="item-card-placeholder">暂无图片</div>
+    {% endif %}
+    <div class="item-card-body">
+      <h2 class="item-card-title">{{ item.name }}</h2>
+      <p class="item-card-meta">
+        <span class="item-card-category">{{ item.category_name }}</span>
+        <span class="item-card-status">{{ item.status }}</span>
+        <span class="item-card-method">{{ item.trade_method }}</span>
+      </p>
+      <p class="item-card-time">发布于 {{ item.created_at }}</p>
+    </div>
+  </a>
 {% endfor %}
-</ul>
+</div>
+{% else %}
+<div class="empty-state">
+  <p>{% if q or category %}暂无匹配物品{% else %}暂无物品，快来发布第一件吧{% endif %}</p>
+  {% if nav_user %}
+    <a href="/items/new" class="btn">立即发布</a>
+  {% endif %}
+</div>
+{% endif %}
+
 {% if pagination and pagination.pages %}
 <nav class="pagination">
   {% for p in pagination.pages %}
