@@ -25,6 +25,8 @@
 
 ## 4. 文件改动清单
 
+### 第一批（已合并到 `feature/demo-polish`）
+
 - `docs/requirements/09-demo-polish.md`（新增，本需求）
 - `docs/design/19-demo-polish-adr.md`（新增，本 ADR）
 - `app/web.py`：`inject_nav_user` 注入 `nav_unread`（未读通知数）。
@@ -35,6 +37,14 @@
 - `templates/my_items.html`：操作按钮化。
 - `static/style.css`：卡片、按钮、表单、表格、分页、空状态、响应式。
 - `tests/test_web_demo_polish.py`（新增）：AC-1..AC-6 对应测试。
+
+### 第二批（本轮）
+
+- `app/items.py`：新增 `upload_item_image_file(conn, item_id, file, user_id)`，封装图片校验（扩展名 / 5MB / 文件头签名）、存储与 `ItemImage` 插入，限物品拥有者。
+- `app/web.py`：新增页面路由 `POST /items/<int:item_id>/images`（Cookie 认证），调用 `upload_item_image_file`，出错渲染详情页并带 error，成功重定向回详情页；`_render_item_detail` 传入 `can_upload`。
+- `templates/item_detail.html`：物品拥有者可见的“上传图片”表单（仅 jpg/png，5MB 上限）。
+- `templates/notifications.html`、`requests.html`、`trades.html`、`me.html`：表格页样式统一，关键信息（物品名称、对方昵称）更易读。
+- `tests/test_web_demo_polish.py`：新增 AC-7、AC-8 对应测试。
 
 ## 5. 验收
 

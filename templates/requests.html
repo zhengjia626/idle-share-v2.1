@@ -4,18 +4,19 @@
 {% if error %}
 <p class="error">{{ error }}</p>
 {% endif %}
-<form method="get" action="/requests">
+<form method="get" action="/requests" class="search-form">
   <select name="status">
     <option value="">全部状态</option>
     {% for s in statuses %}
       <option value="{{ s }}"{% if s == status %} selected{% endif %}>{{ s }}</option>
     {% endfor %}
   </select>
-  <button>搜索</button>
+  <button type="submit">搜索</button>
   {% if status %}
-    <a href="/requests">清除筛选</a>
+    <a href="/requests" class="btn btn-ghost">清除筛选</a>
   {% endif %}
 </form>
+<div class="table-card">
 <table>
   <tr><th>ID</th><th>目标物品</th><th>类型</th><th>状态</th><th>时间</th><th>操作</th></tr>
 {% for r in requests %}
@@ -29,20 +30,22 @@
         直接申领
       {% endif %}
     </td>
-    <td>{{ r.status }}</td>
+    <td>
+      <span class="status-badge status-badge-{{ r.status }}">{{ r.status }}</span>
+    </td>
     <td>{{ r.created_at }}</td>
     <td>
     <a href="/requests/{{ r.id }}/messages">协商</a>
     {% if r.status == "待处理" %}
       {% if r.can_respond %}
       <form method="post" action="/requests/{{ r.id }}/respond">
-        <button type="submit" name="respond" value="accept">接受</button>
-        <button type="submit" name="respond" value="reject">拒绝</button>
+        <button type="submit" name="respond" value="accept" class="btn btn-sm">接受</button>
+        <button type="submit" name="respond" value="reject" class="btn btn-sm btn-ghost">拒绝</button>
       </form>
       {% endif %}
       {% if r.can_cancel %}
       <form method="post" action="/requests/{{ r.id }}/cancel">
-        <button type="submit">取消</button>
+        <button type="submit" class="btn btn-sm btn-ghost">取消</button>
       </form>
       {% endif %}
     {% endif %}
@@ -52,4 +55,5 @@
   <tr><td colspan="6">{% if status %}暂无匹配记录{% else %}暂无请求{% endif %}</td></tr>
 {% endfor %}
 </table>
+</div>
 {% endblock %}

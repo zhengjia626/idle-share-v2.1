@@ -48,6 +48,16 @@
     <button type="submit" class="btn">发起请求</button>
   </form>
 </div>
+  {% if can_upload %}
+  <div class="upload-form">
+    <form method="post" action="/items/{{ item.id }}/images"
+          enctype="multipart/form-data">
+      <label>上传图片（jpg / png，≤5MB）：
+      <input type="file" name="image" accept="image/jpeg,image/png"></label>
+      <button type="submit" class="btn btn-sm">上传</button>
+    </form>
+  </div>
+  {% endif %}
 {% else %}
 <p><a href="/login" class="btn">登录</a>后可发起交换或直接申领请求。</p>
 {% endif %}

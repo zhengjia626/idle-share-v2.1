@@ -1,3 +1,4 @@
+import io
 import os
 
 import pytest
@@ -52,13 +53,17 @@ def _create_item(client, token, name="Desk"):
     }, headers=_auth(token))
 
 
-def _login_page(client, username="alice", password="secret123"):
-    token = _register(client, username)
+def _signin(client, username="alice", password="secret123"):
     resp = client.post(
         "/login",
         data={"username": username, "password": password},
     )
     assert resp.status_code == 302
+
+
+def _login_page(client, username="alice", password="secret123"):
+    token = _register(client, username)
+    _signin(client, username, password)
     return token
 
 
@@ -137,3 +142,49 @@ def test_item_detail_shows_image(app, client):
     assert resp.status_code == 200
     assert b"<img" in resp.data
     assert "人类简史".encode() in resp.data
+
+
+# AC-7: 物品拥有者可上传图片，详情页展示新图；非拥有者上传返回 403。
+def test_item_owner_can_upload_image(app, client):
+    _add_category(app)
+    token = _login_page(client)
+    resp = _create_item(client, token, "可上传图的物品")
+    assert resp.status_code == 201
+    item_id = resp.get_json()["id"]
+    image = (io.BytesIO(b"\x89PNG\r\n\x1a\nfake-payload"), "photo.png")
+    resp = client.post(
+        "/items/%d/images" % item_id,
+        data={"image": image},
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/items/%d" % item_id)
+    resp = client.get("/items/%d" % item_id)
+    assert resp.status_code == 200
+    assert b"/uploads/" in resp.data
+
+    # 非拥有者上传同一物品 → 403
+    _register(client, "bob")
+    _signin(client, "bob")
+    image2 = (io.BytesIO(b"\x89PNG\r\n\x1a\nfake-payload"), "photo.png")
+    resp = client.post(
+        "/items/%d/images" % item_id,
+        data={"image": image2},
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 403
+
+
+# AC-8: 通知/请求/交易/个人中心页渲染无误且包含关键信息。
+def test_table_pages_render(app, client):
+    _login_page(client)
+    cases = [
+        ("/notifications", "消息通知".encode()),
+        ("/requests", "请求列表".encode()),
+        ("/trades", "交易/订单列表".encode()),
+        ("/me", "个人中心".encode()),
+    ]
+    for path, needle in cases:
+        resp = client.get(path)
+        assert resp.status_code == 200, path
+        assert needle in resp.data, path

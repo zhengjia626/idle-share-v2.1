@@ -166,6 +166,56 @@ th { background: #f3f4f6; }
 /* ---------- 图片 ---------- */
 img { max-width: 100%; height: auto; display: block; }
 
+/* ---------- 表格卡片化 ---------- */
+.table-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: #fff;
+  margin: 1rem 0;
+}
+.table-card table {
+  margin: 0;
+  width: 100%;
+}
+.table-card th {
+  background: #f3f4f6;
+  font-weight: 600;
+  color: #374151;
+}
+.table-card td,
+.table-card th {
+  border: none;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 0.75rem 1rem;
+}
+.table-card tr:last-child td {
+  border-bottom: none;
+}
+.table-card tr:hover {
+  background: #f9fafb;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.status-badge {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid #d1d5db;
+  color: #4b5563;
+  background: #f9fafb;
+}
+.status-badge-正常 { border-color: #86efac; color: #166534; background: #f0fdf4; }
+.status-badge-待处理 { border-color: #fcd34d; color: #713f12; background: #fefce8; }
+.status-badge-已接受 { border-color: #a78bfa; color: #4338ca; background: #f5f3ff; }
+.status-badge-已拒绝 { border-color: #fca5a5; color: #7f1d1d; background: #fef2f2; }
+.status-badge-已取消 { border-color: #cbd5e1; color: #334155; background: #f8fafc; }
+.status-badge-已完成 { border-color: #86efac; color: #166534; background: #f0fdf4; }
+tr.unread td { background: #fef3c7; }
+
 /* ---------- 首页卡片网格 ---------- */
 .item-grid {
   display: grid;

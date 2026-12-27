@@ -4,25 +4,26 @@
 {% if error %}
 <p class="error">{{ error }}</p>
 {% endif %}
-<form method="get" action="/trades">
+<form method="get" action="/trades" class="search-form">
   <select name="status">
     <option value="">全部状态</option>
     {% for s in statuses %}
       <option value="{{ s }}"{% if s == status %} selected{% endif %}>{{ s }}</option>
     {% endfor %}
   </select>
-  <button>搜索</button>
+  <button type="submit">搜索</button>
   {% if status %}
-    <a href="/trades">清除筛选</a>
+    <a href="/trades" class="btn btn-ghost">清除筛选</a>
   {% endif %}
 </form>
+<div class="table-card">
 <table>
   <tr><th>ID</th><th>请求 ID</th><th>状态</th><th>创建时间</th><th>完成时间</th><th>流转</th><th>操作</th></tr>
 {% for t in trades %}
   <tr>
     <td>{{ t.id }}</td>
     <td>{{ t.request_id }}</td>
-    <td>{{ t.status }}</td>
+    <td><span class="status-badge status-badge-{{ t.status }}">{{ t.status }}</span></td>
     <td>{{ t.created_at }}</td>
     <td>{{ t.completed_at if t.completed_at else "—" }}</td>
     <td>{{ t.transitions | join(", ") if t.transitions else "—" }}</td>
@@ -30,10 +31,10 @@
     <a href="/trades/{{ t.id }}">查看详情</a>
     {% if t.status == "已接受" %}
       <form method="post" action="/trades/{{ t.id }}/complete">
-        <button>确认完成</button>
+        <button type="submit" class="btn btn-sm">确认完成</button>
       </form>
       <form method="post" action="/trades/{{ t.id }}/cancel">
-        <button>取消</button>
+        <button type="submit" class="btn btn-sm btn-ghost">取消</button>
       </form>
     {% endif %}
     </td>
@@ -42,4 +43,5 @@
   <tr><td colspan="7">{% if status %}暂无匹配记录{% else %}暂无交易{% endif %}</td></tr>
 {% endfor %}
 </table>
+</div>
 {% endblock %}
