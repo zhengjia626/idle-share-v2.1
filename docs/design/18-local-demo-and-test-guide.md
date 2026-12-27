@@ -169,9 +169,12 @@ seed 演示数据集（`scripts/seed_demo_data.py`）由 `tests/test_seed_demo_d
 断言：分类 6、用户 3、物品 6（其中 1 条已下架，首页可见 5 条）、图片 6、
 请求 3、协商消息 4、交易 2、评价 1、通知 10。
 
-> 沙箱环境提示：某些受限运行环境无法在系统临时目录创建 `pytest` 的
-> `tmp_path`，会报 `FileExistsError`。加 `--basetemp=.pytest_tmp` 即可
-> （用完删除；该目录已在 `.gitignore` 之外，勿提交）。
+> 沙箱环境提示：某些受限运行环境（agent sandbox、部分容器）会对系统临时
+> 目录 `/var/folders/.../T` 的 `mkdir` 返回误报 `EEXIST`，导致 `pytest` 的
+> `tmp_path` fixture 批量失败（表现为数百个用例 ERROR）。本仓库已在
+> `pytest.ini` 中固化 `addopts = --basetemp=.pytest_tmp`，把临时目录指到
+> 仓库内，**无需额外参数**；`.pytest_tmp/` 已由 `.gitignore` 覆盖。
+> 并行跑多个 `pytest` 实例时需各自指定不同 `--basetemp` 路径，避免互相清空。
 
 ## 7. 数据重置
 
