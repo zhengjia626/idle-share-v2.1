@@ -297,3 +297,40 @@ def test_notification_list_ordering_and_total(app, client):
     assert len(body["data"]) == body["total"]
     keys = [(n["created_at"], n["id"]) for n in body["data"]]
     assert keys == sorted(keys, reverse=True)
+
+
+def test_count_unread_for_returns_zero_when_none(app, client):
+    from app.notifications import count_unread_for
+    with app.app_context():
+        assert count_unread_for(1) == 0
+
+
+def test_count_unread_for_counts_unread_notifications(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    item_id = create_item(client, token_a)
+    create_request(client, token_b, item_id)
+    from app.notifications import count_unread_for
+    with app.app_context():
+        assert count_unread_for(1) == 1
+        assert count_unread_for(2) == 0
+
+
+def test_count_unread_for_excludes_read_notifications(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    item_id = create_item(client, token_a)
+    create_request(client, token_b, item_id)
+    list_resp = client.get(
+        "/api/notifications", headers=auth_header(token_a)
+    )
+    nid = list_resp.get_json()["data"][0]["id"]
+    client.patch(
+        "/api/notifications/%d/read" % nid,
+        headers=auth_header(token_a),
+    )
+    from app.notifications import count_unread_for
+    with app.app_context():
+        assert count_unread_for(1) == 0
