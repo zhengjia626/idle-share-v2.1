@@ -94,3 +94,20 @@ def test_create_app_twice_with_same_file_db(tmp_path):
     db_path = tmp_path / "test.db"
     create_app({"DATABASE": str(db_path), "TESTING": True})
     create_app({"DATABASE": str(db_path), "TESTING": True})
+
+
+def test_register_duplicate_email(client):
+    register_user(client, "alice", "secret123")
+    resp = client.post("/api/auth/register", json={
+        "username": "bob",
+        "email": "alice@example.com",
+        "password": "secret123",
+    })
+    assert resp.status_code == 409
+
+
+def test_verify_password_rejects_malformed_hash():
+    from app.auth import verify_password
+
+    assert verify_password("secret123", "not-a-hash") is False
+    assert verify_password("secret123", "pbkdf2$md5$salt$digest") is False
