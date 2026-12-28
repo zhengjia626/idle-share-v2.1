@@ -1,5 +1,8 @@
 import hashlib
+import os
 import time
+
+import pytest
 
 from app import create_app
 
@@ -184,3 +187,168 @@ def test_nav_shows_login_links_when_anonymous(client):
     body = client.get("/").data.decode()
     assert 'href="/login"' in body
     assert 'href="/register"' in body
+
+
+PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"pngdata"
+
+
+def _add_category(app, name="books"):
+    with app.app_context():
+        from app.db import get_db
+
+        conn = get_db()
+        conn.execute("INSERT INTO Category (name) VALUES (?)", (name,))
+        conn.commit()
+
+
+def _counts(app):
+    with app.app_context():
+        from app.db import get_db
+
+        conn = get_db()
+        return tuple(
+            conn.execute("SELECT COUNT(*) FROM %s" % t).fetchone()[0]
+            for t in ("Item", "ExchangeRequest", "Notification", "Trade")
+        )
+
+
+@pytest.mark.parametrize("path", [
+    "/items/new",
+    "/items/999/edit",
+    "/items/999/archive",
+    "/items/999/delete",
+    "/items/999/images",
+    "/items/999/request",
+    "/requests/999/respond",
+    "/requests/999/cancel",
+    "/requests/999/messages",
+    "/trades/999/complete",
+    "/trades/999/cancel",
+    "/trades/999/review",
+    "/notifications/999/read",
+    "/notifications/999/reply",
+    "/me",
+])
+def test_anonymous_page_write_redirects_to_login_without_mutation(
+    app, client, path
+):
+    register_api(client)
+    _add_category(app)
+    before = _counts(app)
+    resp = client.post(path)
+    assert resp.status_code == 302
+    assert resp.headers["Location"] == "/login"
+    assert _counts(app) == before
+
+
+def test_anonymous_personal_pages_redirect_and_public_pages_render(
+    app, client
+):
+    token = register_api(client)
+    _add_category(app)
+    resp = client.post(
+        "/api/items",
+        json={
+            "name": "Desk", "category": "books",
+            "trade_method": "自提", "images": [],
+        },
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 201
+    item_id = resp.get_json()["id"]
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    fname = "sample.png"
+    with open(
+        os.path.join(app.config["UPLOAD_FOLDER"], fname), "wb"
+    ) as f:
+        f.write(PNG_BYTES)
+    for path in ("/me", "/items/mine", "/requests", "/trades",
+                 "/notifications"):
+        page = client.get(path)
+        assert page.status_code == 302
+        assert page.headers["Location"] == "/login"
+    for path in ("/", "/items/%d" % item_id, "/uploads/" + fname,
+                 "/login", "/register"):
+        page = client.get(path)
+        assert page.status_code == 200
+
+
+def test_expired_cookie_redirects_to_login(app, client):
+    register_api(client)
+    login = client.post(
+        "/login", data={"username": "alice", "password": "secret123"}
+    )
+    assert login.status_code == 302
+    with app.app_context():
+        from app.db import get_db
+
+        conn = get_db()
+        conn.execute(
+            "UPDATE AuthToken SET expires_at = ?", (int(time.time()) - 1,)
+        )
+        conn.commit()
+    resp = client.get("/me")
+    assert resp.status_code == 302
+    assert resp.headers["Location"] == "/login"
+
+
+def test_trade_detail_non_participant_returns_403_html(
+    app, client, web_login
+):
+    owner = register_api(client, "alice")
+    requester = register_api(client, "bob")
+    _add_category(app)
+    item = client.post(
+        "/api/items",
+        json={
+            "name": "Desk", "category": "books",
+            "trade_method": "自提", "images": [],
+        },
+        headers=auth_header(owner),
+    ).get_json()
+    req = client.post(
+        "/api/requests",
+        json={
+            "target_item_id": item["id"], "request_type": "成交",
+            "trade_method": "自提",
+        },
+        headers=auth_header(requester),
+    ).get_json()
+    resp = client.post(
+        "/api/requests/%d/respond" % req["id"],
+        json={"respond": "accept"},
+        headers=auth_header(owner),
+    )
+    assert resp.status_code == 200
+    trades = client.get(
+        "/api/trades", headers=auth_header(owner)
+    ).get_json()
+    trade_id = trades["data"][0]["id"]
+    register_api(client, "outsider")
+    web_login("outsider")
+    page = client.get("/trades/%d" % trade_id)
+    assert page.status_code == 403
+    assert page.headers["Content-Type"].startswith("text/html")
+    assert 'href="/"' in page.get_data(as_text=True)
+
+
+def test_page_create_item_missing_name_returns_400_html_matching_api(
+    app, client, web_login
+):
+    token = register_api(client)
+    _add_category(app)
+    web_login("alice")
+    page = client.post(
+        "/items/new",
+        data={"category": "books", "trade_method": "自提"},
+    )
+    assert page.status_code == 400
+    assert page.headers["Content-Type"].startswith("text/html")
+    assert 'href="/"' in page.get_data(as_text=True)
+    api = client.post(
+        "/api/items",
+        json={"category": "books", "trade_method": "自提"},
+        headers=auth_header(token),
+    )
+    assert api.status_code == 400
+    assert page.status_code == api.status_code
