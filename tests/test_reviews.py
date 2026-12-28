@@ -299,6 +299,54 @@ def test_create_review_rating_non_integer(app, client):
     assert resp.status_code == 422
 
 
+def test_create_review_trade_not_found(client):
+    token, user = register_user(client, "alice")
+    resp = client.post(
+        "/api/trades/999999/reviews",
+        json={"rating": 5},
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 404
+
+
+def test_create_review_comment_must_be_string(app, client):
+    token_owner, user_owner, token_requester, user_requester, trade_id = \
+        setup_trade(app, client, completed=True)
+    resp = client.post(
+        "/api/trades/%d/reviews" % trade_id,
+        json={"rating": 5, "comment": 123},
+        headers=auth_header(token_requester),
+    )
+    assert resp.status_code == 422
+    resp = client.post(
+        "/api/trades/%d/reviews" % trade_id,
+        json={"rating": 5, "comment": None},
+        headers=auth_header(token_requester),
+    )
+    assert resp.status_code == 201
+
+
+def test_owner_reviews_requester_uses_display_name(app, client):
+    token_owner, user_owner, token_requester, user_requester, trade_id = \
+        setup_trade(app, client, completed=True)
+    resp = client.patch(
+        "/api/me",
+        json={"display_name": "鲍勃"},
+        headers=auth_header(token_requester),
+    )
+    assert resp.status_code == 200
+    resp = client.post(
+        "/api/trades/%d/reviews" % trade_id,
+        json={"rating": 4},
+        headers=auth_header(token_owner),
+    )
+    assert resp.status_code == 201
+    body = resp.get_json()
+    assert body["reviewer_id"] == user_owner["id"]
+    assert body["reviewee_id"] == user_requester["id"]
+    assert body["reviewee_name"] == "鲍勃"
+
+
 def test_create_review_bool_rating(app, client):
     token_owner, user_owner, token_requester, user_requester, trade_id = \
         setup_trade(app, client, completed=True)
