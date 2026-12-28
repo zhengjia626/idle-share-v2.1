@@ -190,6 +190,54 @@ def test_table_pages_render(app, client):
         assert needle in resp.data, path
 
 
+# AC-9: 协商对话页按发送方左右分置消息气泡：自己发言靠右、对方发言靠左，
+# 每条含发送者与时间。
+def test_message_bubbles(app, client):
+    alice_token = _login_page(client, "alice")  # Cookie -> alice
+    _add_category(app)
+    resp = _create_item(client, alice_token, "测试物品")
+    assert resp.status_code == 201
+    item_id = resp.get_json()["id"]
+
+    bob_token = _register(client, "bob")
+    _signin(client, "bob")  # Cookie -> bob
+    resp = client.post(
+        "/api/requests",
+        json={
+            "target_item_id": item_id,
+            "request_type": "成交",
+            "trade_method": "自提",
+        },
+        headers=_auth(bob_token),
+    )
+    assert resp.status_code == 201, resp.get_data(as_text=True)
+    request_id = resp.get_json()["id"]
+
+    # alice 作为卖家/发布方发言
+    _signin(client, "alice")  # Cookie -> alice
+    client.post(
+        "/api/requests/%d/messages" % request_id,
+        json={"content": "你好，我是卖家"},
+        headers=_auth(alice_token),
+    )
+    # bob 作为买家/请求方发言
+    _signin(client, "bob")  # Cookie -> bob
+    client.post(
+        "/api/requests/%d/messages" % request_id,
+        json={"content": "你好，我是买家"},
+        headers=_auth(bob_token),
+    )
+
+    # alice 再次查看对话页：自己发言应为 message-own，对方为 message-other
+    _signin(client, "alice")  # Cookie -> alice
+    resp = client.get("/requests/%d/messages" % request_id)
+    assert resp.status_code == 200
+    assert b"message-own" in resp.data
+    assert b"message-other" in resp.data
+    assert "我".encode() in resp.data
+    assert b"bob" in resp.data
+
+
 # AC-10: 登录/注册页：含用户名/密码/邮箱输入框与提交按钮。
 def test_auth_pages_render(app, client):
     cases = [
