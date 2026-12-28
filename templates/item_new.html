@@ -1,21 +1,33 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>发布闲置物品</h1>
-<form method="post" action="/items/new">
-  <label>名称：<input type="text" name="name"></label><br>
-  <label>分类：
-  <select name="category">
-  {% for c in categories %}
-    <option value="{{ c }}">{{ c }}</option>
-  {% endfor %}
-  </select></label><br>
-  <label>期望成交方式：
-  <select name="trade_method">
-    <option value="自提">自提</option>
-    <option value="邮寄">邮寄</option>
-    <option value="线下交换">线下交换</option>
-  </select></label><br>
-  <label>描述：<textarea name="description"></textarea></label><br>
-  <button type="submit">发布</button>
-</form>
+<div class="form-card">
+  <h1>发布闲置物品</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/items/new">
+    <label>名称
+      <input type="text" name="name" required autofocus>
+    </label>
+    <div class="form-row">
+      <label>分类
+        <select name="category" required>
+          {% for c in categories %}
+            <option value="{{ c }}">{{ c }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>期望成交方式
+        <select name="trade_method" required>
+          <option value="自提">自提</option>
+          <option value="邮寄">邮寄</option>
+          <option value="线下交换">线下交换</option>
+        </select>
+      </label>
+    </div>
+    <label>描述
+      <textarea name="description"></textarea>
+    </label>
+    <button class="btn btn-primary" type="submit">发布</button>
+  </form>
+  <p class="form-footer"><a href="/items/mine">返回我的物品</a></p>
+</div>
 {% endblock %}
