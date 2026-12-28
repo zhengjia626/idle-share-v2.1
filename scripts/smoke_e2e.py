@@ -255,15 +255,24 @@ def step12(state, app, client):
     assert any("item-card" in str(item) for item in items)
     assert all("img" in str(item) for item in items)
 
+
 def step13(state, app, client):
     """Empty state when no items."""
     resp = client.get("/")
     body = resp.get_json()
     assert "暂无物品" in str(body)
 
+
 def step14(state, app, client):
     """Login/register forms centered cards."""
-    resp = client.post("/login", data={"username": "linxiao", "email": "linxiao@example.com", "password": "demo1234"})
+    resp = client.post(
+        "/login",
+        data={
+            "username": "linxiao",
+            "email": "linxiao@example.com",
+            "password": "demo1234",
+        },
+    )
     assert resp.status_code == 302
     resp = client.get("/me")
     assert resp.status_code == 302
@@ -271,12 +280,20 @@ def step14(state, app, client):
     resp = client.get("/")
     assert resp.status_code == 200
 
+
 def step15(state, app, client):
     """Publish/edit item form rows aligned, main button prominent."""
-    resp = client.post("/items/new",
-                       data={"name": "Anon", "category": "books", "trade_method": "自提"})
+    resp = client.post(
+        "/items/new",
+        data={
+            "name": "Anon",
+            "category": "books",
+            "trade_method": "自提",
+        },
+    )
     assert resp.status_code == 302
     assert resp.headers["Location"] == "/login"
+
 
 steps = [
     ("register seller and buyer", step1),
