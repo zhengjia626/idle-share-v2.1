@@ -204,3 +204,54 @@ def test_summary_matches_list_interfaces(app, client):
     assert summary["trades"] == [
         t for t in trades if t["id"] in alice_trade_ids
     ]
+
+
+def test_get_me_items_client(client):
+    token = register_user(client, "alice")
+    resp = client.post("/api/auth/register", json={
+        "username": "alice",
+        "email": "alice@example.com",
+        "password": "secret123",
+    })
+    assert resp.status_code == 201
+    body = resp.get_json()["token"]
+    web_login(body)
+    resp = client.get("/api/users/alice/me")
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert "items" in body
+    assert len(body["items"]) > 0
+
+
+def test_get_me_requests_client(client):
+    token = register_user(client, "alice")
+    resp = client.post("/api/auth/register", json={
+        "username": "alice",
+        "email": "alice@example.com",
+        "password": "secret123",
+    })
+    assert resp.status_code == 201
+    body = resp.get_json()["token"]
+    web_login(body)
+    resp = client.get("/api/users/alice/me")
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert "requests" in body
+    assert len(body["requests"]) > 0
+
+
+def test_get_me_trades_client(client):
+    token = register_user(client, "alice")
+    resp = client.post("/api/auth/register", json={
+        "username": "alice",
+        "email": "alice@example.com",
+        "password": "secret123",
+    })
+    assert resp.status_code == 201
+    body = resp.get_json()["token"]
+    web_login(body)
+    resp = client.get("/api/users/alice/me")
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert "trades" in body
+    assert len(body["trades"]) > 0
