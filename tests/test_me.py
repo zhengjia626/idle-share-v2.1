@@ -204,3 +204,51 @@ def test_summary_matches_list_interfaces(app, client):
     assert summary["trades"] == [
         t for t in trades if t["id"] in alice_trade_ids
     ]
+
+
+def test_get_me_items_client(app, client):
+    token = register_user(client, "alice")
+    add_category(app)
+    create_item(client, token)
+    resp = client.get("/api/me", headers=auth_header(token))
+    user_id = resp.get_json()["id"]
+    resp = client.get(
+        "/api/me/users/%d/me" % user_id,
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert "items" in body
+    assert len(body["items"]) == 1
+
+
+def test_get_me_requests_client(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    resp = client.get("/api/me", headers=auth_header(token_a))
+    user_a_id = resp.get_json()["id"]
+    item_id = create_item(client, token_b)
+    create_request(client, token_a, item_id)
+    resp = client.get(
+        "/api/me/users/%d/me" % user_a_id,
+        headers=auth_header(token_a),
+    )
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert "requests" in body
+    assert len(body["requests"]) == 1
+
+
+def test_get_me_trades_client(app, client):
+    token = register_user(client, "alice")
+    resp = client.get("/api/me", headers=auth_header(token))
+    user_id = resp.get_json()["id"]
+    resp = client.get(
+        "/api/me/users/%d/me" % user_id,
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert "trades" in body
+    assert isinstance(body["trades"], list)
