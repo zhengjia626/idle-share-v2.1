@@ -166,3 +166,54 @@ def test_non_participant_cannot_view_or_review_trade(
     )
     assert resp.status_code == 403
     assert "Only trade participants can review" in resp.data.decode()
+
+
+def test_review_before_completion_renders_error(app, client, web_login):
+    token_owner, user_owner = register_user(client, "alice")
+    token_requester, user_requester = register_user(client, "bob")
+    add_category(app)
+    item_id = create_item(client, token_owner)
+    request_id = create_request(client, token_requester, item_id)
+    resp = client.post(
+        "/api/requests/%d/respond" % request_id,
+        json={"respond": "accept"},
+        headers=auth_header(token_owner),
+    )
+    assert resp.status_code == 200
+    trade_id = client.get(
+        "/api/trades", headers=auth_header(token_owner)
+    ).get_json()["data"][0]["id"]
+    web_login("bob")
+    resp = client.post(
+        "/trades/%d/review" % trade_id, data={"rating": "5"}
+    )
+    assert resp.status_code == 200
+    assert "Trade must be completed before review" in resp.data.decode()
+
+
+def test_review_invalid_rating_renders_error(app, client, web_login):
+    _, _, _, _, trade_id = setup_completed_trade(app, client)
+    web_login("bob")
+    resp = client.post(
+        "/trades/%d/review" % trade_id, data={"rating": "9"}
+    )
+    assert resp.status_code == 200
+    assert "Invalid rating" in resp.data.decode()
+
+
+def test_owner_review_records_requester_as_reviewee(
+    app, client, web_login
+):
+    token_owner, user_owner, token_requester, user_requester, trade_id = \
+        setup_completed_trade(app, client)
+    web_login("alice")
+    resp = client.post(
+        "/trades/%d/review" % trade_id,
+        data={"rating": "4", "comment": "爽快"},
+    )
+    assert resp.status_code == 302
+    reviews = client.get(
+        "/api/users/%d/reviews" % user_requester["id"]
+    ).get_json()
+    assert reviews["total"] == 1
+    assert reviews["data"][0]["rating"] == 4
