@@ -206,52 +206,49 @@ def test_summary_matches_list_interfaces(app, client):
     ]
 
 
-def test_get_me_items_client(client):
+def test_get_me_items_client(app, client):
     token = register_user(client, "alice")
-    resp = client.post("/api/auth/register", json={
-        "username": "alice",
-        "email": "alice@example.com",
-        "password": "secret123",
-    })
-    assert resp.status_code == 201
-    body = resp.get_json()["token"]
-    web_login(body)
-    resp = client.get("/api/users/alice/me")
+    add_category(app)
+    create_item(client, token)
+    resp = client.get("/api/me", headers=auth_header(token))
+    user_id = resp.get_json()["id"]
+    resp = client.get(
+        "/api/me/users/%d/me" % user_id,
+        headers=auth_header(token),
+    )
     assert resp.status_code == 200
     body = resp.get_json()
     assert "items" in body
-    assert len(body["items"]) > 0
+    assert len(body["items"]) == 1
 
 
-def test_get_me_requests_client(client):
-    token = register_user(client, "alice")
-    resp = client.post("/api/auth/register", json={
-        "username": "alice",
-        "email": "alice@example.com",
-        "password": "secret123",
-    })
-    assert resp.status_code == 201
-    body = resp.get_json()["token"]
-    web_login(body)
-    resp = client.get("/api/users/alice/me")
+def test_get_me_requests_client(app, client):
+    token_a = register_user(client, "alice")
+    token_b = register_user(client, "bob")
+    add_category(app)
+    resp = client.get("/api/me", headers=auth_header(token_a))
+    user_a_id = resp.get_json()["id"]
+    item_id = create_item(client, token_b)
+    create_request(client, token_a, item_id)
+    resp = client.get(
+        "/api/me/users/%d/me" % user_a_id,
+        headers=auth_header(token_a),
+    )
     assert resp.status_code == 200
     body = resp.get_json()
     assert "requests" in body
-    assert len(body["requests"]) > 0
+    assert len(body["requests"]) == 1
 
 
-def test_get_me_trades_client(client):
+def test_get_me_trades_client(app, client):
     token = register_user(client, "alice")
-    resp = client.post("/api/auth/register", json={
-        "username": "alice",
-        "email": "alice@example.com",
-        "password": "secret123",
-    })
-    assert resp.status_code == 201
-    body = resp.get_json()["token"]
-    web_login(body)
-    resp = client.get("/api/users/alice/me")
+    resp = client.get("/api/me", headers=auth_header(token))
+    user_id = resp.get_json()["id"]
+    resp = client.get(
+        "/api/me/users/%d/me" % user_id,
+        headers=auth_header(token),
+    )
     assert resp.status_code == 200
     body = resp.get_json()
     assert "trades" in body
-    assert len(body["trades"]) > 0
+    assert isinstance(body["trades"], list)

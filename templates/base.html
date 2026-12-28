@@ -24,7 +24,6 @@
           <a href="/login">登录</a>
           <a href="/register">注册</a>
         {% endif %}
-        {% set nav_unread = count_unread_for(g.current_user["id"]) %}
         <a href="/notifications">消息通知
           {% if nav_user and nav_unread %}
             <span class="nav-badge">{{ nav_unread }}</span>

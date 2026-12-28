@@ -282,7 +282,7 @@ def test_trust_average_with_multiple_reviews(app, client):
     assert body["review_count"] == 2
 
 
-def test_create_review_rating_non_integer(client):
+def test_create_review_rating_non_integer(app, client):
     token_owner, user_owner, token_requester, user_requester, trade_id = \
         setup_trade(app, client, completed=True)
     resp = client.post(
@@ -299,7 +299,7 @@ def test_create_review_rating_non_integer(client):
     assert resp.status_code == 422
 
 
-def test_create_review_bool_rating(client):
+def test_create_review_bool_rating(app, client):
     token_owner, user_owner, token_requester, user_requester, trade_id = \
         setup_trade(app, client, completed=True)
     resp = client.post(
@@ -312,6 +312,7 @@ def test_create_review_bool_rating(client):
 
 def test_create_review_self_rejected(app, client):
     token_a, user_a = register_user(client, "alice")
+    add_category(app)
     item_id = create_item(client, token_a)
     request_id = create_request(client, token_a, item_id)
     resp = client.post(
@@ -320,12 +321,22 @@ def test_create_review_self_rejected(app, client):
         headers=auth_header(token_a),
     )
     assert resp.status_code == 200
+    resp = client.get("/api/trades", headers=auth_header(token_a))
     trade_id = resp.get_json()["data"][0]["id"]
+    # 接受交易（待处理 -> 已接受）
+    resp = client.patch(
+        "/api/trades/%d" % trade_id,
+        json={"action": "accept"},
+        headers=auth_header(token_a),
+    )
+    assert resp.status_code == 200
+    # 完成交易（已接受 -> 已完成）
     resp = client.post(
         "/api/trades/%d/complete" % trade_id,
         headers=auth_header(token_a),
     )
     assert resp.status_code == 200
+    # 尝试自评（应该被拒绝，400）
     resp = client.post(
         "/api/trades/%d/reviews" % trade_id,
         json={"rating": 5},
