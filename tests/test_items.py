@@ -280,3 +280,49 @@ def test_upload_item_image_not_found(app, client):
         headers=auth_header(token),
     )
     assert resp.status_code == 404
+
+
+def test_list_items_paginates_at_twenty(app, client):
+    token = register_user(client)
+    add_category(app)
+    ids = []
+    for i in range(21):
+        resp = create_item(client, token, name="Item %d" % i)
+        assert resp.status_code == 201
+        ids.append(resp.get_json()["id"])
+    first = client.get(
+        "/api/items?page=1", headers=auth_header(token)
+    ).get_json()
+    assert first["total"] == 21
+    assert first["per_page"] == 20
+    assert len(first["data"]) == 20
+    second = client.get(
+        "/api/items?page=2", headers=auth_header(token)
+    ).get_json()
+    assert second["total"] == 21
+    assert len(second["data"]) == 1
+    ids_first = {row["id"] for row in first["data"]}
+    ids_second = {row["id"] for row in second["data"]}
+    assert ids_first.isdisjoint(ids_second)
+    assert first["data"][0]["id"] == ids[-1]
+
+
+def test_upload_item_image_accepts_exactly_five_megabytes(app, client):
+    token = register_user(client)
+    add_category(app)
+    item_id = create_item(client, token).get_json()["id"]
+    png = b"\x89PNG\r\n\x1a\n" + b"x" * (5 * 1024 * 1024 - 8)
+    assert len(png) == 5 * 1024 * 1024
+    data = {"image": (io.BytesIO(png), "exact.png")}
+    resp = client.post(
+        "/api/items/%d/images" % item_id,
+        data=data,
+        content_type="multipart/form-data",
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 201
+    url = resp.get_json()["images"][-1]
+    assert url.startswith("/uploads/")
+    served = client.get(url)
+    assert served.status_code == 200
+    assert served.data == png
