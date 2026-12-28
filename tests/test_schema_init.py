@@ -40,3 +40,19 @@ def test_ensure_user_profile_columns_is_idempotent():
         row[1] for row in conn.execute("PRAGMA table_info(User)")
     }
     assert {"display_name", "bio"} <= names
+
+
+def test_schema_initializes_user_table():
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(db_module.SCHEMA)
+    user_count = conn.execute("SELECT COUNT(*) FROM User").fetchone()[0]
+    assert user_count == 0
+
+
+def test_schema_initializes_category_and_item_tables():
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(db_module.SCHEMA)
+    cat_count = conn.execute("SELECT COUNT(*) FROM Category").fetchone()[0]
+    item_count = conn.execute("SELECT COUNT(*) FROM Item").fetchone()[0]
+    assert cat_count == 0
+    assert item_count == 0

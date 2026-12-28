@@ -280,3 +280,31 @@ def test_trust_average_with_multiple_reviews(app, client):
     body = resp.get_json()
     assert body["avg_rating"] == 4.5
     assert body["review_count"] == 2
+
+
+def test_create_review_rating_non_integer(app, client):
+    token_owner, user_owner, token_requester, user_requester, trade_id = \
+        setup_trade(app, client, completed=True)
+    resp = client.post(
+        "/api/trades/%d/reviews" % trade_id,
+        json={"rating": "five"},
+        headers=auth_header(token_requester),
+    )
+    assert resp.status_code == 422
+    resp = client.post(
+        "/api/trades/%d/reviews" % trade_id,
+        json={"rating": 4.5},
+        headers=auth_header(token_requester),
+    )
+    assert resp.status_code == 422
+
+
+def test_create_review_bool_rating(app, client):
+    token_owner, user_owner, token_requester, user_requester, trade_id = \
+        setup_trade(app, client, completed=True)
+    resp = client.post(
+        "/api/trades/%d/reviews" % trade_id,
+        json={"rating": True},
+        headers=auth_header(token_requester),
+    )
+    assert resp.status_code == 422

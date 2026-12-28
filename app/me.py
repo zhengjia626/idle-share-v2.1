@@ -108,6 +108,13 @@ def update_me():
     return jsonify(user)
 
 
+@me_bp.route("/users/<int:user_id>/me", methods=["GET"])
+@token_required
+def get_user_me(user_id):
+    conn = get_db()
+    return jsonify(get_me_summary(conn, user_id))
+
+
 @me_bp.route("/summary", methods=["GET"])
 @token_required
 def get_me_summary_endpoint():
