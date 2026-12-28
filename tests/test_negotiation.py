@@ -445,3 +445,17 @@ def test_web_notification_reply_goes_to_thread(
     )
     body = thread(client, parties["requester"], parties["request_id"])
     assert [m["content"] for m in body["data"]] == ["可以"]
+
+
+def test_reply_by_recipient_not_participant_returns_403(
+    app, client, parties
+):
+    nid = insert_notification(
+        app, user_id(app, "outsider"), parties["seller_id"],
+        "message", "request", parties["request_id"],
+    )
+    resp = reply(client, parties["outsider"], nid)
+    assert resp.status_code == 403
+    assert thread(
+        client, parties["seller"], parties["request_id"]
+    ) == {"data": [], "total": 0}

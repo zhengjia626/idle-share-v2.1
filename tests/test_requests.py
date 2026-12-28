@@ -424,3 +424,28 @@ def test_list_requests_excludes_other_users(app, client):
     assert list_a.get_json()["total"] == 0
     list_b = client.get("/api/requests", headers=auth_header(token_b))
     assert list_b.get_json()["total"] == 1
+
+
+def test_list_requests_paginates_at_twenty(app, client):
+    token = register_user(client, "pager")
+    add_category(app)
+    for i in range(21):
+        resp = create_item(client, token, name="Item %d" % i)
+        assert resp.status_code == 201
+        create_request(client, token, resp.get_json()["id"])
+    first = client.get(
+        "/api/requests?page=1",
+        headers=auth_header(token),
+    ).get_json()
+    assert first["total"] == 21
+    assert first["per_page"] == 20
+    assert len(first["data"]) == 20
+    second = client.get(
+        "/api/requests?page=2",
+        headers=auth_header(token),
+    ).get_json()
+    assert second["total"] == 21
+    assert len(second["data"]) == 1
+    ids_first = {row["id"] for row in first["data"]}
+    ids_second = {row["id"] for row in second["data"]}
+    assert ids_first.isdisjoint(ids_second)
