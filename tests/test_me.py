@@ -252,3 +252,35 @@ def test_get_me_trades_client(app, client):
     body = resp.get_json()
     assert "trades" in body
     assert isinstance(body["trades"], list)
+
+
+def test_patch_me_accepts_exact_max_lengths(client):
+    token = register_user(client, "alice")
+    resp = client.patch(
+        "/api/me",
+        json={"display_name": "x" * 64, "bio": "y" * 255},
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert body["display_name"] == "x" * 64
+    assert body["bio"] == "y" * 255
+
+
+def test_patch_me_accepts_null_fields(client):
+    token = register_user(client, "alice")
+    resp = client.patch(
+        "/api/me",
+        json={"display_name": "Nick", "bio": "Hello"},
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 200
+    resp = client.patch(
+        "/api/me",
+        json={"display_name": None, "bio": None},
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert body["display_name"] is None
+    assert body["bio"] is None
