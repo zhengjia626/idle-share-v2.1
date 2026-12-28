@@ -16,6 +16,7 @@
         <a href="/items/mine">我的物品</a>
         {% if nav_user %}
           <span class="nav-user">{{ nav_user.username }}</span>
+          <span class="nav-unread">{{ nav_unread }}</span>
           <form method="post" action="/logout" class="nav-logout">
             <button type="submit">退出</button>
           </form>
@@ -23,6 +24,7 @@
           <a href="/login">登录</a>
           <a href="/register">注册</a>
         {% endif %}
+        {% set nav_unread = count_unread_for(g.current_user["id"]) %}
         <a href="/notifications">消息通知
           {% if nav_user and nav_unread %}
             <span class="nav-badge">{{ nav_unread }}</span>
