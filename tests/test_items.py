@@ -326,3 +326,102 @@ def test_upload_item_image_accepts_exactly_five_megabytes(app, client):
     served = client.get(url)
     assert served.status_code == 200
     assert served.data == png
+
+
+def test_create_item_rejects_invalid_trade_method(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(client, token, trade_method="空投")
+    assert resp.status_code == 400
+
+
+def test_create_item_rejects_non_string_description(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(client, token, description=123)
+    assert resp.status_code == 400
+
+
+def test_create_item_rejects_images_not_list(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(
+        client, token, images="http://example.com/desk.jpg"
+    )
+    assert resp.status_code == 400
+
+
+def test_create_item_rejects_non_object_image(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(
+        client, token, images=["http://example.com/desk.jpg"]
+    )
+    assert resp.status_code == 422
+
+
+def test_create_item_rejects_non_string_image_url(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(client, token, images=[{"url": 123}])
+    assert resp.status_code == 422
+
+
+def test_create_item_rejects_unknown_category(app, client):
+    token = register_user(client)
+    add_category(app)
+    resp = create_item(client, token, category="toys")
+    assert resp.status_code == 400
+
+
+def test_upload_image_to_archived_item_returns_404(app, client):
+    token = register_user(client)
+    add_category(app)
+    item_id = create_item(client, token).get_json()["id"]
+    resp = client.post(
+        "/api/items/%d/archive" % item_id,
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 200
+    png = b"\x89PNG\r\n\x1a\n" + b"pngdata"
+    resp = client.post(
+        "/api/items/%d/images" % item_id,
+        data={"image": (io.BytesIO(png), "photo.png")},
+        content_type="multipart/form-data",
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 404
+
+
+def test_patch_item_requires_updatable_field(app, client):
+    token = register_user(client)
+    add_category(app)
+    item_id = create_item(client, token).get_json()["id"]
+    resp = client.patch(
+        "/api/items/%d" % item_id, json={}, headers=auth_header(token)
+    )
+    assert resp.status_code == 400
+
+
+def test_patch_item_rejects_non_string_description(app, client):
+    token = register_user(client)
+    add_category(app)
+    item_id = create_item(client, token).get_json()["id"]
+    resp = client.patch(
+        "/api/items/%d" % item_id,
+        json={"description": 123},
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 400
+
+
+def test_patch_item_rejects_invalid_trade_method(app, client):
+    token = register_user(client)
+    add_category(app)
+    item_id = create_item(client, token).get_json()["id"]
+    resp = client.patch(
+        "/api/items/%d" % item_id,
+        json={"trade_method": "空投"},
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 400
