@@ -447,6 +447,70 @@ def test_web_notification_reply_goes_to_thread(
     assert [m["content"] for m in body["data"]] == ["可以"]
 
 
+def test_notifications_page_resolves_all_context_types(
+    app, client, web_login, parties
+):
+    request_id = parties["request_id"]
+    resp = client.post(
+        "/api/requests/%d/respond" % request_id,
+        json={"respond": "accept"},
+        headers=auth_header(parties["seller"]),
+    )
+    assert resp.status_code == 200
+    trade_id = client.get(
+        "/api/trades", headers=auth_header(parties["seller"])
+    ).get_json()["data"][0]["id"]
+    outsider_id = user_id(app, "outsider")
+    parent_nid = insert_notification(
+        app, outsider_id, parties["requester_id"], "request_created",
+        "request", request_id,
+    )
+    insert_notification(
+        app, outsider_id, parties["requester_id"], "trade_completed",
+        "trade", trade_id,
+    )
+    insert_notification(
+        app, outsider_id, parties["requester_id"], "legacy_item",
+        "item", parties["item_id"],
+    )
+    insert_notification(
+        app, outsider_id, parties["requester_id"], "legacy_reply",
+        "notification", parent_nid,
+    )
+    insert_notification(
+        app, outsider_id, parties["requester_id"], "dangling_reply",
+        "notification", 999999,
+    )
+    insert_notification(
+        app, outsider_id, parties["requester_id"], "unknown_context",
+        "user", parties["requester_id"],
+    )
+    web_login("outsider")
+    body = client.get("/notifications").get_data(as_text=True)
+    assert body.count(
+        'href="/requests/%d/messages"' % request_id
+    ) == 4
+    assert body.count("查看协商") == 4
+
+
+def test_mark_read_missing_notification_returns_404(client):
+    token = register_user(client, "alice")
+    resp = client.patch(
+        "/api/notifications/999999/read", headers=auth_header(token)
+    )
+    assert resp.status_code == 404
+
+
+def test_reply_missing_notification_returns_404(client):
+    token = register_user(client, "alice")
+    resp = client.post(
+        "/api/notifications/999999/reply",
+        json={"content": "hi"},
+        headers=auth_header(token),
+    )
+    assert resp.status_code == 404
+
+
 def test_reply_by_recipient_not_participant_returns_403(
     app, client, parties
 ):
