@@ -1,64 +1,87 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>交易详情</h1>
-{% if error %}
-<p class="error">{{ error }}</p>
-{% endif %}
-<p>交易 ID：{{ trade.id }}</p>
-<p>状态：{{ trade.status }}</p>
-<p>创建时间：{{ trade.created_at }}</p>
-{% if trade.completed_at %}
-<p>完成时间：{{ trade.completed_at }}</p>
-{% endif %}
-<p>关联物品：{{ item.name }}</p>
-<p>请求类型：{{ "直接申领" if req.request_type == "成交" else "交换" }}</p>
-{% if req.request_type == "交换" %}
-<p>交换物：{{ offered_item.name if offered_item else "（未指定）" }}</p>
-{% endif %}
-<p>期望交付方式：{{ req.trade_method }}</p>
-<h2>交易双方</h2>
-<p>请求方：{{ from_user.username }}</p>
-<p>卖家：{{ seller_user.username }}</p>
-<h2>信任度</h2>
-<p>请求方：avg {{ from_trust_avg if from_trust_avg is not none else "—" }}（{{ from_trust_count }} 条）</p>
-<p>卖家：avg {{ seller_trust_avg if seller_trust_avg is not none else "—" }}（{{ seller_trust_count }} 条）</p>
-<h2>已有评价</h2>
-<table>
-  <tr><th>评价人</th><th>星级</th><th>评论</th><th>时间</th></tr>
-{% for r in from_reviews %}
-  <tr>
-    <td>{{ r.reviewer_name }}</td>
-    <td>{{ r.rating }}</td>
-    <td>{{ r.comment if r.comment else "—" }}</td>
-    <td>{{ r.created_at }}</td>
-  </tr>
-{% else %}
-  <tr><td colspan="4">暂无评价</td></tr>
-{% endfor %}
-{% for r in seller_reviews %}
-  <tr>
-    <td>{{ r.reviewer_name }}</td>
-    <td>{{ r.rating }}</td>
-    <td>{{ r.comment if r.comment else "—" }}</td>
-    <td>{{ r.created_at }}</td>
-  </tr>
-{% else %}
-  <tr><td colspan="4">暂无评价</td></tr>
-{% endfor %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<div class="trade-meta">
+  <div class="trade-card">
+    <h3>状态</h3>
+    <p><span class="status-badge status-badge-{{ trade.status }}">{{ trade.status }}</span></p>
+  </div>
+  <div class="trade-card">
+    <h3>交易 ID</h3>
+    <p>{{ trade.id }}</p>
+  </div>
+  <div class="trade-card">
+    <h3>创建时间</h3>
+    <p>{{ trade.created_at }}</p>
+  </div>
+  {% if trade.completed_at %}
+  <div class="trade-card">
+    <h3>完成时间</h3>
+    <p>{{ trade.completed_at }}</p>
+  </div>
+  {% endif %}
+</div>
+
+<div class="trade-card">
+  <h3>关联物品</h3>
+  <p><a href="/items/{{ item.id }}">{{ item.name }}</a></p>
+  <p>请求类型：{{ "直接申领" if req.request_type == "成交" else "交换" }}</p>
+  {% if req.request_type == "交换" %}
+  <p>交换物：{{ offered_item.name if offered_item else "（未指定）" }}</p>
+  {% endif %}
+  <p>期望交付方式：{{ req.trade_method }}</p>
+</div>
+
+<div class="trade-parties">
+  <div class="trade-party">
+    <h3>请求方</h3>
+    <p>{{ from_user.username }}</p>
+    <p>信任度：avg {{ from_trust_avg if from_trust_avg is not none else "—" }}（{{ from_trust_count }} 条）</p>
+  </div>
+  <div class="trade-party">
+    <h3>卖家</h3>
+    <p>{{ seller_user.username }}</p>
+    <p>信任度：avg {{ seller_trust_avg if seller_trust_avg is not none else "—" }}（{{ seller_trust_count }} 条）</p>
+  </div>
+</div>
+
+<div class="reviews-section">
+  <h2 style="margin:0 0 0.5rem;padding:0.75rem 1rem;border-bottom:1px solid #e5e7eb;background:#f8fafc">已有评价</h2>
+  {% set all_reviews = (from_reviews or []) + (seller_reviews or []) %}
+  {% for r in all_reviews %}
+  <div class="review">
+    <div>
+      <strong>{{ r.reviewer_name }}</strong>
+      <span class="review-rating">★ {{ r.rating }}</span>
+    </div>
+    <p style="margin:0.25rem 0 0">{{ r.comment if r.comment else "—" }}</p>
+    <span class="review-meta">{{ r.created_at }}</span>
+  </div>
+  {% else %}
+  <p style="padding:1rem;text-align:center;color:#6b7280">暂无评价</p>
+  {% endfor %}
+</div>
+
 {% if show_form %}
-<h2>评价</h2>
-<form method="post" action="/trades/{{ trade.id }}/review">
-  <label>星级</label>
-  <select name="rating">
-    <option value="1">1</option>
-    <option value="2">2</option>
-    <option value="3">3</option>
-    <option value="4">4</option>
-    <option value="5">5</option>
-  </select>
-  <label>评论</label>
-  <textarea name="comment"></textarea>
-  <button>提交评价</button>
-</form>
+<div class="review-form">
+  <h2>给交易评价</h2>
+  <form method="post" action="/trades/{{ trade.id }}/review">
+    <label>星级
+      <select name="rating">
+        <option value="5">5 星</option>
+        <option value="4">4 星</option>
+        <option value="3">3 星</option>
+        <option value="2">2 星</option>
+        <option value="1">1 星</option>
+      </select>
+    </label>
+    <label>评论
+      <textarea name="comment"></textarea>
+    </label>
+    <button class="btn btn-primary" type="submit">提交评价</button>
+  </form>
+</div>
 {% endif %}
 {% endblock %}

@@ -188,3 +188,115 @@ def test_table_pages_render(app, client):
         resp = client.get(path)
         assert resp.status_code == 200, path
         assert needle in resp.data, path
+
+
+# AC-10: 登录/注册页：含用户名/密码/邮箱输入框与提交按钮。
+def test_auth_pages_render(app, client):
+    cases = [
+        ("/login", ["登录", "用户名", "密码"]),
+        ("/register", ["注册", "用户名", "邮箱", "密码"]),
+    ]
+    for path, needles in cases:
+        resp = client.get(path)
+        assert resp.status_code == 200, path
+        for needle in needles:
+            assert needle.encode() in resp.data, (path, needle)
+
+
+# AC-11: 发布/编辑物品页：含名称、分类、期望成交方式字段与提交按钮。
+def test_item_form_pages_render(app, client):
+    _login_page(client)
+    _add_category(app)
+    resp = client.get("/items/new")
+    assert resp.status_code == 200
+    assert "发布闲置物品".encode() in resp.data
+    assert "分类".encode() in resp.data
+    assert "期望成交方式".encode() in resp.data
+    assert "发布".encode() in resp.data
+
+    # 编辑页：物品拥有者可在编辑页看到原有值与“保存”按钮
+    bob_token = _register(client, "bob")
+    _signin(client, "bob")
+    resp = _create_item(client, bob_token, "可编辑的书桌")
+    assert resp.status_code == 201
+    item_id = resp.get_json()["id"]
+    resp = client.get("/items/%d/edit" % item_id)
+    assert resp.status_code == 200
+    assert "编辑物品".encode() in resp.data
+    assert "可编辑的书桌".encode() in resp.data
+    assert "保存".encode() in resp.data
+
+
+# AC-12: 交易详情页：状态徽章与交易双方信息。
+def test_trade_detail_shows_status_and_parties(app, client):
+    alice_token = _login_page(client)  # alice 为卖家，Cookie 已为 alice
+    _add_category(app)
+    resp = _create_item(client, alice_token, "二手书架")
+    assert resp.status_code == 201
+    item_id = resp.get_json()["id"]
+
+    bob_token = _register(client, "bob")
+    _signin(client, "bob")  # Cookie 切到 bob
+    resp = client.post(
+        "/api/requests",
+        json={
+            "target_item_id": item_id,
+            "request_type": "成交",
+            "trade_method": "自提",
+        },
+        headers=_auth(bob_token),
+    )
+    assert resp.status_code == 201
+    request_id = resp.get_json()["id"]
+
+    _signin(client, "alice")  # Cookie 切回 alice
+    resp = client.post(
+        "/api/requests/%d/respond" % request_id,
+        json={"respond": "accept"},
+        headers=_auth(alice_token),
+    )
+    assert resp.status_code == 200
+    trades = client.get(
+        "/api/trades", headers=_auth(alice_token)
+    )
+    trade_id = [
+        t["id"] for t in trades.get_json()["data"]
+        if t["request_id"] == request_id
+    ][0]
+
+    resp = client.get("/trades/%d" % trade_id)
+    assert resp.status_code == 200
+    assert b"status-badge" in resp.data
+    assert "alice".encode() in resp.data
+    assert "bob".encode() in resp.data
+    assert "二手书架".encode() in resp.data
+
+
+# AC-13: 页面路由抛出 APIError 时渲染 error.html，含错误提示与“返回首页”链接。
+def test_page_error_renders_error_page(app, client):
+    alice_token = _login_page(client)
+    _add_category(app)
+    resp = _create_item(client, alice_token, "目标物品")
+    assert resp.status_code == 201
+    item_id = resp.get_json()["id"]
+
+    _register(client, "bob")
+    _signin(client, "bob")
+    resp = client.post(
+        "/items/%d/request" % item_id,
+        data={"request_type": "无此类型", "trade_method": "自提"},
+    )
+    assert resp.status_code == 400
+    assert "出错了".encode() in resp.data
+    assert b'href="/"' in resp.data
+
+
+# 样式文件包含新增表单页与交易详情的选择器。
+def test_style_css_has_form_and_trade_selectors():
+    here = os.path.dirname(__file__)
+    css_path = os.path.join(here, "..", "static", "style.css")
+    with open(css_path, encoding="utf-8") as fh:
+        css = fh.read()
+    assert "auth-card" in css
+    assert "form-card" in css
+    assert "trade-card" in css

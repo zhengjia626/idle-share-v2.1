@@ -46,6 +46,22 @@
 - `templates/notifications.html`、`requests.html`、`trades.html`、`me.html`：表格页样式统一，关键信息（物品名称、对方昵称）更易读。
 - `tests/test_web_demo_polish.py`：新增 AC-7、AC-8 对应测试。
 
+### 第三批（本轮）
+
+- `templates/request_messages.html`：消息气泡式布局（`message-own` 右侧品牌色、`message-other` 左侧浅灰），每条显示发送者与时间。
+- `static/style.css`：追加消息气泡与对话容器样式。
+- `tests/test_web_demo_polish.py`：新增 AC-9 对应测试。
+
+### 第四批（本轮）
+
+- `templates/login.html`：登录表单卡片化，居中布局，错误提示醒目，底部“去注册”链接。
+- `templates/register.html`：注册表单卡片化，居中布局，错误提示醒目，底部“去登录”链接。
+- `templates/item_new.html`、`templates/item_edit.html`：发布/编辑表单卡片化，字段按行排列，主按钮突出，返回“我的物品”链接。
+- `templates/trade_detail.html`：状态徽章、交易双方信息卡片化，评价列表与评价表单紧凑易读。
+- `templates/error.html`：友好错误页，醒目错误提示与“返回首页”主按钮。
+- `static/style.css`：追加 `.form-card`/`.auth-card` 表单卡片、`.trade-card`、评价条目、错误页样式；表单控件对齐与响应式微调。
+- `tests/test_web_demo_polish.py`：新增 AC-10..AC-13 对应测试。
+
 ## 5. 验收
 
 - `pytest -q` 全绿（含新增 `test_web_demo_polish.py`）。
