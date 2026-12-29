@@ -348,3 +348,13 @@ def test_style_css_has_form_and_trade_selectors():
     assert "auth-card" in css
     assert "form-card" in css
     assert "trade-card" in css
+
+
+# 错误页样式包含 .error-page 容器与 .btn-lg 按钮。
+def test_style_css_has_error_page_selectors():
+    here = os.path.dirname(__file__)
+    css_path = os.path.join(here, "..", "static", "style.css")
+    with open(css_path, encoding="utf-8") as fh:
+        css = fh.read()
+    assert ".error-page" in css
+    assert ".btn-lg" in css

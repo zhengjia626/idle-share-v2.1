@@ -563,3 +563,29 @@ tr.unread td { background: #fef3c7; }
   min-width: 200px;
   min-height: 80px;
 }
+
+/* ---------- 错误页 ---------- */
+.error-page {
+  text-align: center;
+  padding: 3rem 1rem;
+  max-width: 440px;
+  margin: 2rem auto;
+}
+.error-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  display: block;
+}
+.error-page h1 {
+  margin: 0 0 1rem;
+  color: #dc2626;
+}
+.error-page .error {
+  color: #6b7280;
+  margin-bottom: 2rem;
+  line-height: 1.5;
+}
+.btn-lg {
+  padding: 0.6rem 1.5rem;
+  font-size: 1rem;
+}
