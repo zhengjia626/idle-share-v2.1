@@ -1,4 +1,4 @@
-# 26-messages-branch-coverage-audit — 协商线分支级覆盖补强
+# 26-messages-branch-coverage — 协商线分支级覆盖补强
 
 > 关联规范：`CONTRIBUTING.md` §2（文档先行）、§4（协商线文件所有权）；
 > 关联文档：`docs/audits/21-negotiation-ac-coverage.md`（验收语义审计）；
@@ -6,7 +6,7 @@
 
 ## 1. 与 21 号文档的分工
 
-`21-negotiation-ac-coverage-audit.md` 做的是**验收语义**审计：把 21 条 AC 逐条对到用例断言。
+`docs/audits/21-negotiation-ac-coverage.md` 做的是**验收语义**审计：把 21 条 AC 逐条对到用例断言。
 本文件做的是**代码分支**审计：找出 `app/messages.py`、`app/notifications.py` 中从未被任何用例执行的行，
 判断它们是否属于可经公开 API 触达的真实路径，只补可达分支。两者互补，不重复。
 

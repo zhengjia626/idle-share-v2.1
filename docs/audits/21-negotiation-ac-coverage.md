@@ -1,4 +1,4 @@
-# 21-negotiation-ac-coverage-audit — 协商线验收覆盖审计
+# 21-negotiation-ac-coverage — 协商线验收覆盖审计
 
 > 关联规范：`docs/requirements/02-exchange-request.md` §4、`docs/requirements/04-notifications.md` §4、
 > `docs/adr/20-multi-agent-collaboration.md` §3、`CONTRIBUTING.md` §2–§4。

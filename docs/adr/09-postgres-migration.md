@@ -54,7 +54,7 @@
   （生成 SQLite 源库 → 运行搬家脚本 → 校验 PostgreSQL 中数据与列 →
   以 PG DSN 启动应用并注册用户）。
 - 兼容层修复（建表语法、占位符、`"User"` 引用、自增主键、迁移脚本游标与
-  序列重置）见 `13-postgres-compat-fix.md`；真实 PostgreSQL 端到端验证由上述
+  序列重置）见 `docs/adr/13-postgres-compat.md`；真实 PostgreSQL 端到端验证由上述
   `postgres-e2e` job 覆盖（本机未单独起 PG 实跑，以 CI 结果为准）。
 
 ## 备选方案

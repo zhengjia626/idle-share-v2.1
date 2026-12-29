@@ -1,4 +1,4 @@
-# 27-items-auth-branch-coverage-audit — 物品线分支级覆盖补强
+# 27-items-auth-branch-coverage — 物品线分支级覆盖补强
 
 > 关联规范：`CONTRIBUTING.md` §2（文档先行）、§4（物品线文件所有权）；
 > 关联文档：`docs/audits/22-items-ac-coverage.md`（验收语义审计）；
@@ -6,7 +6,7 @@
 
 ## 1. 与 22 号文档的分工
 
-`22-items-ac-coverage-audit.md` 处理的是**验收语义**：分页边界、5MB 上界这类「AC 已写、断言不到位」的缺口。
+`docs/audits/22-items-ac-coverage.md` 处理的是**验收语义**：分页边界、5MB 上界这类「AC 已写、断言不到位」的缺口。
 本文件处理**代码分支**：`app/items.py`、`app/auth.py` 中从未被执行的行，判断是否可经公开 API 触达，只补可达分支。
 
 ## 2. 审计结果

@@ -1,4 +1,4 @@
-# 22-items-ac-coverage-audit — 物品线验收覆盖审计
+# 22-items-ac-coverage — 物品线验收覆盖审计
 
 > 关联规范：`docs/requirements/01-publish-browse.md` §4、`docs/requirements/07-auth-session.md` §4（AC-1~4）、
 > `docs/requirements/08-access-control.md` §4（AC-1~2、AC-9~14）、`docs/adr/20-multi-agent-collaboration.md` §3、

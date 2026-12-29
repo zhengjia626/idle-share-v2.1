@@ -1,4 +1,4 @@
-# 28-web-page-error-path-coverage-audit — 页面线错误路径覆盖补强
+# 28-web-page-error-path — 页面线错误路径覆盖补强
 
 > 关联规范：`CONTRIBUTING.md` §2（文档先行）、§4（页面线文件所有权与 `web.py` 热点约束）；
 > 关联文档：`docs/audits/23-page-auth-ac-coverage.md`（页面鉴权审计）；
@@ -6,7 +6,7 @@
 
 ## 1. 定位
 
-`23-page-auth-ac-coverage-audit.md` 管的是**页面鉴权**（白名单、未登录跳转）。
+`docs/audits/23-page-auth-ac-coverage.md` 管的是**页面鉴权**（白名单、未登录跳转）。
 本文件管**页面表单的错误路径**：页面 POST 动作在参数非法、对象状态不符、越权时的呈现行为。
 不涉及鉴权规则，也不新增页面。
 
