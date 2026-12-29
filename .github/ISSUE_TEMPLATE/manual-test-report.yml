@@ -1,0 +1,93 @@
+name: 手工测试问题反馈
+description: 手工测试站点时发现的问题或待优化点
+title: "[测试] "
+labels: ["from-manual-test", "status-待确认"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！下面几项尽量填全，缺项会让定位变慢（尤其是「数据库」——
+        连错库会产生登录 401、数据是旧的等假问题，见
+        `docs/guides/18-local-demo-and-test-guide.md` §8）。
+
+        > 本仓库为**公开仓库**，请勿贴真实密码、内网 IP、Tailscale 地址等敏感信息。
+
+  - type: input
+    id: url
+    attributes:
+      label: 页面 / URL
+      description: 出问题的页面地址或路径
+      placeholder: "/items/3 或 http://<IP>:5001/requests/2/messages"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 按顺序写做了什么
+      placeholder: |
+        1. 用 linxiao / demo1234 登录
+        2. 进入 /items/3
+        3. 点击「发起请求」
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: 预期 vs 实际
+      description: 期望看到什么，实际发生了什么（这一项最关键）
+      placeholder: |
+        预期：跳转到 /requests 并看到新请求，状态「待处理」
+        实际：页面报 500
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 证据（报错文本 / console / 截图）
+      description: 贴终端 traceback 或浏览器 console 原文；截图可直接拖拽上传到本框
+
+  - type: dropdown
+    id: db
+    attributes:
+      label: 数据库
+      description: 连错库会产生假问题，务必确认
+      options:
+        - 演示库 /tmp/idle-share-demo.db
+        - 仓库内真实库 idle_share.db
+        - 不确定
+    validations:
+      required: true
+
+  - type: input
+    id: account
+    attributes:
+      label: 账号
+      placeholder: "linxiao / chenmo / suqing / 自己注册的账号"
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: 严重度
+      options:
+        - 阻断演示
+        - 体验问题
+        - 建议
+    validations:
+      required: true
+
+  - type: input
+    id: line
+    attributes:
+      label: 所属业务线（不确定可留空）
+      description: 物品 / 协商 / 交易 / 页面 / 基础设施，见 docs/adr/20-multi-agent-collaboration.md §3
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+        提交后由 Claude 用 `gh issue view` 读取。严重度（`sev-*`）与业务线（`line-*`）
+        label 会在确认后补上；定位完成切到 `status-待修复`，PR 合并后自动关闭并回填修复结果。
