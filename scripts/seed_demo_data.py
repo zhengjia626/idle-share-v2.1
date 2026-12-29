@@ -9,7 +9,7 @@ The seeded dataset covers every implemented module: items with images,
 swap/deal requests, a negotiation thread, trades, a review and the
 notifications they generate.  Demo accounts share one password.
 
-See docs/design/18-local-demo-and-test-guide.md for the walkthrough.
+See docs/guides/18-local-demo-and-test-guide.md for the walkthrough.
 """
 import argparse
 import io

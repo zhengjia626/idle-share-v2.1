@@ -93,7 +93,7 @@ PR 内容必须包含（见 `.github/PULL_REQUEST_TEMPLATE.md`）：
 1. **完成与合并**：agent 完成任务后在其 feature 分支上跑完三条验收命令，开 PR，等 `test` + `postgres-e2e` 通过后合入 `main`。
 2. **下游重基**：依赖该改动的其他 agent（例如协商线依赖基础设施线新增的 `Message`/`AuthToken` 列）在合并后立即 `git checkout main && git pull && git rebase` 其 feature 分支，消除冲突。
 3. **热点让行**：页面线 agent 在改动 `app/web.py` 前，先确认无其他 agent 的 `web.py` PR 处于 open 状态；如有，等其合并后再切分支。
-4. **文档同步**：任何改变接口契约、模板、权限或数据库结构的改动，须同步更新 `docs/requirements/` 或 `docs/design/`，并在 PR 的「关联文档」中引用。
+4. **文档同步**：任何改变接口契约、模板、权限或数据库结构的改动，须同步更新 `docs/requirements/` 或 `docs/` 下的设计目录，并在 PR 的「关联文档」中引用。
 
 ## 8. 权限、沙箱与不可逆操作
 
@@ -104,7 +104,7 @@ PR 内容必须包含（见 `.github/PULL_REQUEST_TEMPLATE.md`）：
 
 ## 9. 文件改动清单（本 ADR）
 
-- `docs/design/20-multi-agent-collaboration-arch.md`（新增，本架构说明）
+- `docs/adr/20-multi-agent-collaboration.md`（新增，本架构说明）
 
 本 ADR 不改动任何代码、模板、测试或 CI 配置；如后续经首批并行任务验证需要调整 `CONTRIBUTING.md` §4 的分工表或 `.github/workflows/ci.yml`，另起 PR 并在此 ADR 追记变更。
 
@@ -115,4 +115,4 @@ PR 内容必须包含（见 `.github/PULL_REQUEST_TEMPLATE.md`）：
 - 合并顺序、热点串行化、本地 DB 隔离、CI 双门禁均已落到可执行的命令与检查点；
 - 代理交接协议给出了跨 agent 依赖的 rebase 与合并先后规则。
 
-下一步：按本架构启动首批并行任务时，各 agent 在开 PR 前先落盘对应 `docs/requirements/` 或 `docs/design/` 文档（文档先行不变），并在 PR 中引用本章节与对应需求章节。
+下一步：按本架构启动首批并行任务时，各 agent 在开 PR 前先落盘对应 `docs/requirements/` 或 `docs/` 下的设计目录文档（文档先行不变），并在 PR 中引用本章节与对应需求章节。

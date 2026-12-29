@@ -28,7 +28,7 @@
 ### 第一批（已合并到 `feature/demo-polish`）
 
 - `docs/requirements/09-demo-polish.md`（新增，本需求）
-- `docs/design/19-demo-polish-adr.md`（新增，本 ADR）
+- `docs/adr/19-demo-polish.md`（新增，本 ADR）
 - `app/web.py`：`inject_nav_user` 注入 `nav_unread`（未读通知数）。
 - `app/notifications.py`：新增 `count_unread_for(user_id)`。
 - `templates/base.html`：导航品牌标识 + 未读数。
@@ -67,4 +67,4 @@
 - `pytest -q` 全绿（含新增 `test_web_demo_polish.py`）。
 - `flake8 app tests scripts` 无输出。
 - `scripts/smoke_e2e.py` 输出 `SMOKE PASSED (11 checks)`。
-- 手工演示走查 `docs/design/18-local-demo-and-test-guide.md` §5 全部步骤正常。
+- 手工演示走查 `docs/guides/18-local-demo-and-test-guide.md` §5 全部步骤正常。

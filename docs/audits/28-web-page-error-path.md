@@ -1,7 +1,7 @@
 # 28-web-page-error-path-coverage-audit — 页面线错误路径覆盖补强
 
 > 关联规范：`CONTRIBUTING.md` §2（文档先行）、§4（页面线文件所有权与 `web.py` 热点约束）；
-> 关联文档：`docs/design/23-page-auth-ac-coverage-audit.md`（页面鉴权审计）；
+> 关联文档：`docs/audits/23-page-auth-ac-coverage.md`（页面鉴权审计）；
 > 关联需求：`docs/requirements/01-publish-browse.md`、`03-transaction-order.md`、`06-reviews.md`、`07-auth-session.md`。
 
 ## 1. 定位

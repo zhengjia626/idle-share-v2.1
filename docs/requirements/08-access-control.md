@@ -49,13 +49,13 @@
 
 ## 5. 数据需求
 
-不新增表与字段。`ItemImage.url` 语义补充：上传文件为根相对路径 `/uploads/<文件名>`；URL 形式登记的图片仍为完整 URL（见 `docs/design/01-data-model.md` 2.4）。
+不新增表与字段。`ItemImage.url` 语义补充：上传文件为根相对路径 `/uploads/<文件名>`；URL 形式登记的图片仍为完整 URL（见 `docs/specs/01-data-model.md` 2.4）。
 
 ## 6. 边界与约束
 
 - 不做：角色 / 权限框架、通知回复的接收方限制、图片裁剪或压缩、上传文件的对象存储、删除物品时清理已上传文件。
 - 权限校验先于状态校验：当前用户无权操作时返回 403，不因资源状态（如请求已非待处理）返回 409。
-- 上传目录仍为本地目录（多实例需共享卷，见 `docs/design/14-wsgi-deployment.md` D-WSGI-5）。
+- 上传目录仍为本地目录（多实例需共享卷，见 `docs/adr/14-wsgi-deployment.md` D-WSGI-5）。
 
 ## 7. 依赖
 

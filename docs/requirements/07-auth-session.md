@@ -48,7 +48,7 @@
 
 ## 5. 数据需求
 
-- AuthToken 表（见 `docs/design/01-data-model.md` 2.9）；存量数据库在应用启动时通过 `CREATE TABLE IF NOT EXISTS` 自动补齐。
+- AuthToken 表（见 `docs/specs/01-data-model.md` 2.9）；存量数据库在应用启动时通过 `CREATE TABLE IF NOT EXISTS` 自动补齐。
 
 ## 6. 边界与约束
 

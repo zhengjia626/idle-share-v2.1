@@ -2,7 +2,7 @@
 
 > 关联规范：`CONTRIBUTING.md` §2（文档先行）、§4（交易线文件所有权）；
 > 关联需求：`docs/requirements/03-transaction-order.md`、`docs/requirements/06-reviews.md`；
-> 参照做法：`docs/design/21-negotiation-ac-coverage-audit.md`（协商线同类审计）。
+> 参照做法：`docs/audits/21-negotiation-ac-coverage.md`（协商线同类审计）。
 
 ## 1. 目的
 

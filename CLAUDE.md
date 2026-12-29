@@ -34,7 +34,7 @@
 └── tests/                 # 测试
 ```
 
-- **需求与设计文档先于代码产出**：任何实现前，先在 `docs/requirements/` 或 `docs/design/` 落盘对应文档。
+- **需求与设计文档先于代码产出**：任何实现前，先在 `docs/requirements/` 或 `docs/` 下的设计目录（`docs/adr/`、`docs/specs/`、`docs/guides/`、`docs/audits/`）落盘对应文档。
 - 运行时产物（数据库、上传文件、缓存）不得入库。
 
 ## 3. 工作流（自主闭环）
@@ -42,7 +42,7 @@
 Claude 独立完成全流程，无需派单或审批：
 
 1. 明确需求 → 写 `docs/requirements/` 文档（含可量化验收标准）。
-2. 设计 → 写 `docs/design/` 文档（关键取舍记 ADR）。
+2. 设计 → 写 `docs/` 下的设计目录文档（`docs/adr/`、`docs/specs/` 等，关键取舍记 ADR）。
 3. 实现 → 仅修改 `app/**` 与 `tests/**`。
 4. 验证 → 运行测试与 lint，确保全绿。
 5. 自检 → `git status` + `git diff` 复核改动范围。
@@ -54,7 +54,7 @@ Claude 独立完成全流程，无需派单或审批：
 当同一仓库需要多个 agent 同时推进时，改用「一任务一分支一 PR」：
 
 1. **分支**：从 `main` 切 `feature/<scope>-<简述>`；禁止直推 `main`。
-2. **文档先行不变**：实现前先落盘 `docs/requirements/` 或 `docs/design/` 文档，PR 需引用对应章节。
+2. **文档先行不变**：实现前先落盘 `docs/requirements/` 或 `docs/` 下的设计目录文档，PR 需引用对应章节。
 3. **文件所有权**：同一文件同一时间只允许一名 agent 改动；分工表与合并顺序见 `CONTRIBUTING.md` §4。
    高危热点：`app/web.py`（页面路由集中，约 930 行）、`app/db.py`（schema）、`templates/*`。
 4. **改表结构**：由一名 agent 串行处理 `app/db.py`，其余 agent 不得并行改动 schema。
@@ -65,8 +65,8 @@ Claude 独立完成全流程，无需派单或审批：
 
 ## 4. 技术约定
 
-- 技术栈：由设计阶段确定并写入 `docs/design/`，确定前不要假设。
-- Python 解释器：使用仓库内 `.venv/bin/python`（创建后固定绝对路径），禁止系统 `python3`（缺依赖、版本不一致）。当前要求 Python 3.12+（见 `docs/design/00-tech-stack-adr.md`）。
+- 技术栈：由设计阶段确定并写入 `docs/` 下的设计目录（`docs/adr/`、`docs/specs/` 等），确定前不要假设。
+- Python 解释器：使用仓库内 `.venv/bin/python`（创建后固定绝对路径），禁止系统 `python3`（缺依赖、版本不一致）。当前要求 Python 3.12+（见 `docs/adr/00-tech-stack.md`）。
 - CI：`.github/workflows/ci.yml`（push / PR 触发，flake8 + pytest）。
 
 ## 5. 验收口径（每轮提交前自检）

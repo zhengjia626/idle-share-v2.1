@@ -150,7 +150,7 @@
 
 外键：user_id → User.id。
 
-说明：登录会话表（见 `docs/design/12-auth-session-design.md`）；存量数据库在应用启动时通过 `CREATE TABLE IF NOT EXISTS` 自动补齐。
+说明：登录会话表（见 `docs/specs/12-auth-session.md`）；存量数据库在应用启动时通过 `CREATE TABLE IF NOT EXISTS` 自动补齐。
 
 ### 2.10 Message
 
@@ -164,7 +164,7 @@
 
 外键：request_id → ExchangeRequest.id；sender_id → User.id。
 
-说明：请求的协商线程（见 `docs/design/17-negotiation-thread.md`），只有请求发起人与目标物品发布者可读写；存量数据库在应用启动时通过 `CREATE TABLE IF NOT EXISTS` 自动补齐。
+说明：请求的协商线程（见 `docs/specs/17-negotiation-thread.md`），只有请求发起人与目标物品发布者可读写；存量数据库在应用启动时通过 `CREATE TABLE IF NOT EXISTS` 自动补齐。
 
 ## 3. 关系与约束
 

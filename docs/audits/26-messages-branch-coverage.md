@@ -1,7 +1,7 @@
 # 26-messages-branch-coverage-audit — 协商线分支级覆盖补强
 
 > 关联规范：`CONTRIBUTING.md` §2（文档先行）、§4（协商线文件所有权）；
-> 关联文档：`docs/design/21-negotiation-ac-coverage-audit.md`（验收语义审计）；
+> 关联文档：`docs/audits/21-negotiation-ac-coverage.md`（验收语义审计）；
 > 关联需求：`docs/requirements/02-exchange-request.md`、`docs/requirements/04-notifications.md`。
 
 ## 1. 与 21 号文档的分工

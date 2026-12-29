@@ -3,8 +3,8 @@
 > 适用对象：需要快速看懂「这个站点长什么样、怎么跑起来、怎么验证」的人。
 > 适用版本：单机原型定位（Flask + SQLite 单进程），见 `CLAUDE.md`「当前状态」。
 > 关联文档：`docs/requirements/00-overview.md`（模块范围）、
-> `docs/design/17-negotiation-thread.md`（协商对话）、
-> `docs/design/14-wsgi-deployment.md`（部署形态）。
+> `docs/specs/17-negotiation-thread.md`（协商对话）、
+> `docs/adr/14-wsgi-deployment.md`（部署形态）。
 
 ## 1. 目标
 
@@ -61,6 +61,130 @@ IDLE_SHARE_UPLOAD_DIR=/tmp/idle-share-demo-uploads \
 
 注意：当前定位是**单机 SQLite 单进程**，gunicorn 多 worker 只作形态演示；
 真正多实例需要 PostgreSQL，且该方向已冻结（见 `CLAUDE.md`「当前状态」）。
+
+### 3.4 从 Windows 通过 SSH 登录 Mac mini 启动并访问
+
+本节适用于：**Windows 本机作为客户端浏览器，Mac mini 作为服务端主机**。
+
+根据两台机器是否在同一局域网，分两种方式：
+
+| 场景 | 连接方式 | Mac mini 地址 |
+|---|---|---|
+| **方式 A：同一局域网** | 局域网 IP 直连 | 如 `192.168.1.100`（`ifconfig \| grep inet` 查看） |
+| **方式 B：不在同一局域网** | 通过 Tailscale 组网 | 如 `100.111.128.102`（Tailscale 分配） |
+
+两种方式的后续步骤（启动站点、浏览器访问）完全相同，差异只在 SSH 地址与浏览器访问地址。
+
+#### 通用前提条件
+
+1. **Mac mini 已开启远程登录**（系统设置 → 通用 → 共享 → 远程登录，勾选开启）。
+2. **Mac mini 防火墙已放行 5001 端口**（系统设置 → 网络 → 防火墙 → 选项 → 允许入站连接：端口 5001）。
+3. **Windows 已安装 SSH 客户端**（Windows 10/11 自带 OpenSSH 客户端，可在 PowerShell/CMD 执行 `ssh -V` 确认）。
+4. **Mac mini 已安装 Python 3.12+ 与项目依赖**（见 §2 环境准备）。
+
+---
+
+#### 方式 A：Windows 与 Mac mini 在同一局域网
+
+**第一步：SSH 登录**（Windows PowerShell / CMD）
+
+```powershell
+ssh zhangzhengjia@192.168.1.100
+```
+
+首次登录会提示确认主机指纹，输入 `yes` 后输入 Mac mini 登录密码。
+
+**第二步：启动站点**（Mac mini 终端，登录后执行）
+
+```bash
+cd ~/agent-work/sites/idle-share-v2
+
+# 如需重建演示数据（可选，--reset 会先清空）
+.venv/bin/python scripts/seed_demo_data.py \
+    --db /tmp/idle-share-demo.db \
+    --uploads /tmp/idle-share-demo-uploads --reset
+
+# 启动站点，关键：绑定 0.0.0.0 而非 127.0.0.1，以允许其他机器访问
+IDLE_SHARE_DB=/tmp/idle-share-demo.db \
+IDLE_SHARE_UPLOAD_DIR=/tmp/idle-share-demo-uploads \
+IDLE_SHARE_HOST=0.0.0.0 \
+IDLE_SHARE_PORT=5001 \
+.venv/bin/python app.py
+```
+
+启动成功后终端输出 `* Running on http://0.0.0.0:5001`。
+
+**第三步：Windows 浏览器访问**
+
+```
+http://192.168.1.100:5001/
+```
+
+---
+
+#### 方式 B：Windows 与 Mac mini 不在同一局域网（Tailscale）
+
+此方式通过 **Tailscale** 组网，两台机器获得各自的 Tailscale IP（`100.x.x.x` 段），即使不在同一物理网络也能互访。
+
+**额外前提条件**
+
+1. **Mac mini 与 Windows 均已安装 Tailscale 并登录同一账号**（两台机器的 Tailscale 需处于 connected 状态）。
+2. **记下 Mac mini 的 Tailscale IP**（Mac mini 上执行 `tailscale ip -4`，或 Tailscale 管理后台查看，形如 `100.111.128.102`）。
+3. **Windows 能 ping 通该 Tailscale IP**（PowerShell 执行 `ping 100.111.128.102` 验证组网正常）。
+
+**第一步：SSH 登录**（Windows PowerShell / CMD）
+
+```powershell
+ssh zhangzhengjia@100.111.128.102
+```
+
+首次登录会提示确认主机指纹，输入 `yes` 后输入 Mac mini 登录密码。
+
+> 若 SSH 连接超时，请检查：Tailscale 是否在两台机器上都已连接；是否误用了局域网 IP 而非 Tailscale IP。
+
+**第二步：启动站点**（Mac mini 终端，登录后执行）
+
+```bash
+cd ~/agent-work/sites/idle-share-v2
+
+# 如需重建演示数据（可选，--reset 会先清空）
+.venv/bin/python scripts/seed_demo_data.py \
+    --db /tmp/idle-share-demo.db \
+    --uploads /tmp/idle-share-demo-uploads --reset
+
+# 启动站点，关键：绑定 0.0.0.0 而非 127.0.0.1，以允许其他机器访问
+IDLE_SHARE_DB=/tmp/idle-share-demo.db \
+IDLE_SHARE_UPLOAD_DIR=/tmp/idle-share-demo-uploads \
+IDLE_SHARE_HOST=0.0.0.0 \
+IDLE_SHARE_PORT=5001 \
+.venv/bin/python app.py
+```
+
+启动成功后终端输出 `* Running on http://0.0.0.0:5001`。
+
+**第三步：Windows 浏览器访问**
+
+```
+http://100.111.128.102:5001/
+```
+
+> 与方式 A 的唯一差异：浏览器地址用 Tailscale IP 而非局域网 IP。
+
+---
+
+#### 通用排错
+
+连接失败时依次检查：
+
+- Mac mini 终端是否正在运行 `app.py`（未报错退出）；
+- Mac mini 防火墙是否已放行 5001 端口；
+- Windows 是否能 ping 通目标 IP（方式 A 用局域网 IP，方式 B 用 Tailscale IP）；
+- 是否误用了 `127.0.0.1`（Windows 浏览器访问 `127.0.0.1:5001` 只会访问 Windows 本机，而非 Mac mini）；
+- 方式 B 额外检查：Tailscale 在两台机器上是否都是 connected 状态。
+
+#### 停止站点
+
+回到 Mac mini 终端，按 `Ctrl+C` 停止 Flask 服务器；或执行 `exit` 退出 SSH 会话（服务器会随终端会话停止，如需后台运行请使用 `nohup` 或 `screen`/`tmux`）。
 
 ## 4. 演示账号与数据覆盖
 
