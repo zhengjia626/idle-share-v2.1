@@ -1,7 +1,7 @@
 # 21-negotiation-ac-coverage-audit — 协商线验收覆盖审计
 
 > 关联规范：`docs/requirements/02-exchange-request.md` §4、`docs/requirements/04-notifications.md` §4、
-> `docs/design/20-multi-agent-collaboration-arch.md` §3、`CONTRIBUTING.md` §2–§4。
+> `docs/adr/20-multi-agent-collaboration.md` §3、`CONTRIBUTING.md` §2–§4。
 > 业务范围：协商线（`app/requests.py`、`app/messages.py`、`app/notifications.py` 及其测试）。
 > 定位：验收差距审计与最小测试补强，不改动任何业务代码、schema 或页面路由。
 

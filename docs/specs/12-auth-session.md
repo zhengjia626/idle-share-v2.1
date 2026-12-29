@@ -36,7 +36,7 @@
 
 ## 数据模型
 
-`AuthToken`（见 `docs/design/01-data-model.md` 2.9）：
+`AuthToken`（见 `docs/specs/01-data-model.md` 2.9）：
 
 | 字段 | 类型 | 约束 |
 | --- | --- | --- |

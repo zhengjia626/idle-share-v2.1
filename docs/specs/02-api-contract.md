@@ -30,7 +30,7 @@
 - **成功响应**：`200 OK`，JSON：`{ "logged_out": true }`；当前令牌立即失效
 - **错误码**：401（未携带或携带无效/已过期令牌）
 
-令牌说明：A1/A2 签发的令牌持久化在 `AuthToken` 表（仅存 SHA-256 摘要），有效期 7 天；详见 `docs/design/12-auth-session-design.md`。
+令牌说明：A1/A2 签发的令牌持久化在 `AuthToken` 表（仅存 SHA-256 摘要），有效期 7 天；详见 `docs/specs/12-auth-session.md`。
 
 ## 1. 物品模块端点
 
@@ -317,4 +317,4 @@
 | POST | `/notifications/<int:nid>/reply` | 在通知所属请求的线程中发言（form：content），成功重定向到线程页 |
 | GET | `/uploads/<filename>` | 已上传的物品图片（按上传目录提供，路径穿越返回 404） |
 
-访问控制：API 只认 `Authorization: Bearer` 头，页面只认会话 Cookie（`idle_share_token`），二者是同一身份的不同传输方式；不存在 guest 账号。页面在 `web` 蓝图的 `before_request` 中按公开路由白名单判定（`/`、`/items/<id>`、`/uploads/<文件名>`、`/login`、`/register` 及其表单），其余路由未登录时 302 到 `/login`；页面路由中的业务错误由蓝图错误处理器渲染为 HTML 并保留状态码。交易详情页仅交易参与者可见。JSON API 与页面共用同一套权限校验（需求见 `docs/requirements/08-access-control.md`，设计见 `docs/design/15-access-control-and-uploads.md`）：物品编辑 / 下架 / 删除 / 上传图片仅发布者（非所有者返回 403 / 页面错误 "Not the item owner"）；请求响应仅目标物品发布者，取消与修改期望成交方式仅请求发起人；通知标记已读仅接收方；协商线程仅请求参与者；交易完成 / 取消与评价按参与资格校验。校验顺序为 404 → 403 → 409。编辑仅允许状态为"正常"的物品。
+访问控制：API 只认 `Authorization: Bearer` 头，页面只认会话 Cookie（`idle_share_token`），二者是同一身份的不同传输方式；不存在 guest 账号。页面在 `web` 蓝图的 `before_request` 中按公开路由白名单判定（`/`、`/items/<id>`、`/uploads/<文件名>`、`/login`、`/register` 及其表单），其余路由未登录时 302 到 `/login`；页面路由中的业务错误由蓝图错误处理器渲染为 HTML 并保留状态码。交易详情页仅交易参与者可见。JSON API 与页面共用同一套权限校验（需求见 `docs/requirements/08-access-control.md`，设计见 `docs/specs/15-access-control.md`）：物品编辑 / 下架 / 删除 / 上传图片仅发布者（非所有者返回 403 / 页面错误 "Not the item owner"）；请求响应仅目标物品发布者，取消与修改期望成交方式仅请求发起人；通知标记已读仅接收方；协商线程仅请求参与者；交易完成 / 取消与评价按参与资格校验。校验顺序为 404 → 403 → 409。编辑仅允许状态为"正常"的物品。

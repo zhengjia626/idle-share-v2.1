@@ -13,7 +13,7 @@
 
 ## 2. 文档先行（项目硬性规范）
 
-任何实现前，先在 `docs/requirements/` 或 `docs/design/` 落盘对应文档；PR 模板的
+任何实现前，先在 `docs/requirements/` 或 `docs/` 下的设计目录（`docs/adr/`、`docs/specs/`、`docs/guides/`、`docs/audits/`）落盘对应文档；PR 模板的
 「关联文档」为必填项。模块范围见 `docs/requirements/00-overview.md`。
 
 ## 3. 验收门禁（每个 PR 必须全绿）
@@ -64,7 +64,7 @@ CI（`.github/workflows/ci.yml`）跑 `test` 与 `postgres-e2e` 两个 job，
 ## 6. 本地演示与验收
 
 演示数据生成、页面导览与完整走查脚本见
-[docs/design/18-local-demo-and-test-guide.md](docs/design/18-local-demo-and-test-guide.md)。
+[docs/guides/18-local-demo-and-test-guide.md](docs/guides/18-local-demo-and-test-guide.md)。
 
 ```bash
 .venv/bin/python scripts/seed_demo_data.py \

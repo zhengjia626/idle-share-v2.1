@@ -3,8 +3,8 @@
 > 适用对象：需要快速看懂「这个站点长什么样、怎么跑起来、怎么验证」的人。
 > 适用版本：单机原型定位（Flask + SQLite 单进程），见 `CLAUDE.md`「当前状态」。
 > 关联文档：`docs/requirements/00-overview.md`（模块范围）、
-> `docs/design/17-negotiation-thread.md`（协商对话）、
-> `docs/design/14-wsgi-deployment.md`（部署形态）。
+> `docs/specs/17-negotiation-thread.md`（协商对话）、
+> `docs/adr/14-wsgi-deployment.md`（部署形态）。
 
 ## 1. 目标
 
@@ -61,6 +61,77 @@ IDLE_SHARE_UPLOAD_DIR=/tmp/idle-share-demo-uploads \
 
 注意：当前定位是**单机 SQLite 单进程**，gunicorn 多 worker 只作形态演示；
 真正多实例需要 PostgreSQL，且该方向已冻结（见 `CLAUDE.md`「当前状态」）。
+
+### 3.4 从 Windows 通过 SSH 登录 Mac mini 启动并访问
+
+本节适用于：**Windows 本机作为客户端浏览器，Mac mini 作为服务端主机**，两者在同一局域网内。
+
+#### 前提条件
+
+1. **Mac mini 已开启远程登录**（系统设置 → 通用 → 共享 → 远程登录，勾选开启）。
+   - 记下 Mac mini 的用户名（如 `zhangzhengjia`）与局域网 IP（如 `192.168.1.100`，可在 Mac 终端执行 `ifconfig | grep inet` 查看）。
+2. **Mac mini 防火墙已放行 5001 端口**（系统设置 → 网络 → 防火墙 → 选项 → 允许入站连接：端口 5001）。
+3. **Windows 已安装 SSH 客户端**（Windows 10/11 自带 OpenSSH 客户端，可在 PowerShell/CMD 执行 `ssh -V` 确认）。
+4. **Mac mini 已安装 Python 3.12+ 与项目依赖**（见 §2 环境准备）。
+
+#### 第一步：Windows 通过 SSH 登录 Mac mini
+
+在 Windows PowerShell 或 CMD 中执行：
+
+```powershell
+ssh zhangzhengjia@192.168.1.100
+```
+
+首次登录会提示确认主机指纹，输入 `yes` 后输入 Mac mini 登录密码。登录成功后，命令行提示符变为 Mac mini 的 shell。
+
+#### 第二步：在 Mac mini 上启动站点
+
+登录后，在 Mac mini 终端中执行：
+
+```bash
+cd ~/agent-work/sites/idle-share-v2
+
+# 如需重建演示数据（可选，--reset 会先清空）
+.venv/bin/python scripts/seed_demo_data.py \
+    --db /tmp/idle-share-demo.db \
+    --uploads /tmp/idle-share-demo-uploads --reset
+
+# 启动站点，关键：绑定 0.0.0.0 而非 127.0.0.1，以允许局域网内其他机器访问
+IDLE_SHARE_DB=/tmp/idle-share-demo.db \
+IDLE_SHARE_UPLOAD_DIR=/tmp/idle-share-demo-uploads \
+IDLE_SHARE_HOST=0.0.0.0 \
+IDLE_SHARE_PORT=5001 \
+.venv/bin/python app.py
+```
+
+启动成功后终端会输出类似：
+```
+ * Running on http://0.0.0.0:5001
+```
+
+> **关键**：`IDLE_SHARE_HOST=0.0.0.0` 必须显式指定。若省略或写为 `127.0.0.1`，站点只监听本机回环，Windows 浏览器将无法访问。
+
+#### 第三步：Windows 浏览器访问
+
+在 Windows 浏览器中打开：
+
+```
+http://<mac-mini-ip>:5001/
+```
+
+例如 Mac mini IP 为 `192.168.1.100`，则访问 `http://192.168.1.100:5001/`。
+
+若连接失败，请依次检查：
+- Mac mini 终端是否正在运行 `app.py`（未报错退出）；
+- Mac mini 防火墙是否已放行 5001 端口；
+- Windows 是否能 `ping 通 <mac-mini-ip>`；
+- 是否误用了 `127.0.0.1`（Windows 浏览器访问 `127.0.0.1:5001` 只会访问 Windows 本机，而非 Mac mini）。
+
+#### 第四步：停止站点
+
+回到 Mac mini 终端，按 `Ctrl+C` 停止 Flask 服务器；或执行 `exit` 退出 SSH 会话（服务器会随终端会话停止，如需后台运行请使用 `nohup` 或 `screen`/`tmux`）。
+
+## 4. 演示账号与数据覆盖
 
 ## 4. 演示账号与数据覆盖
 

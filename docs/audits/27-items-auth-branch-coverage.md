@@ -1,7 +1,7 @@
 # 27-items-auth-branch-coverage-audit — 物品线分支级覆盖补强
 
 > 关联规范：`CONTRIBUTING.md` §2（文档先行）、§4（物品线文件所有权）；
-> 关联文档：`docs/design/22-items-ac-coverage-audit.md`（验收语义审计）；
+> 关联文档：`docs/audits/22-items-ac-coverage.md`（验收语义审计）；
 > 关联需求：`docs/requirements/01-publish-browse.md`、`docs/requirements/07-auth-session.md`。
 
 ## 1. 与 22 号文档的分工

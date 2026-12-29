@@ -1,7 +1,7 @@
 # 24-me-ac-coverage-audit — 个人中心验收覆盖审计与全仓矩阵
 
 > 关联规范：`docs/requirements/05-me.md` §4、`docs/requirements/09-demo-polish.md` §4、
-> `docs/requirements/08-access-control.md` §4（AC-3~8）、`docs/design/20-multi-agent-collaboration-arch.md` §3、
+> `docs/requirements/08-access-control.md` §4（AC-3~8）、`docs/adr/20-multi-agent-collaboration.md` §3、
 > `CONTRIBUTING.md` §2–§4。
 > 业务范围：交易线个人中心（`app/me.py` 及其测试）；不含业务代码、schema 与页面路由改动。
 
@@ -31,13 +31,13 @@
 
 | 需求文档 | 审计文档 / 补强 PR | 状态 |
 |---|---|---|
-| `01-publish-browse.md` | `docs/design/22-items-ac-coverage-audit.md`（PR #10 已合并） | 6/6 AC 实现与断言充分 |
-| `02-exchange-request.md` | `docs/design/21-negotiation-ac-coverage-audit.md`（PR #9 已合并） | 9/9 AC 实现与断言充分 |
-| `03-transaction-order.md` | `docs/design/22-trade-ac-coverage-audit.md`（并行任务 PR #11） | 7/7 AC 实现与断言充分 |
-| `04-notifications.md` | `docs/design/21-negotiation-ac-coverage-audit.md`（PR #9 已合并） | 12/12 AC 实现与断言充分 |
+| `01-publish-browse.md` | `docs/audits/22-items-ac-coverage.md`（PR #10 已合并） | 6/6 AC 实现与断言充分 |
+| `02-exchange-request.md` | `docs/audits/21-negotiation-ac-coverage.md`（PR #9 已合并） | 9/9 AC 实现与断言充分 |
+| `03-transaction-order.md` | `docs/audits/25-trade-ac-coverage.md`（并行任务 PR #11） | 7/7 AC 实现与断言充分 |
+| `04-notifications.md` | `docs/audits/21-negotiation-ac-coverage.md`（PR #9 已合并） | 12/12 AC 实现与断言充分 |
 | `05-me.md` | 本文档（本 PR） | 3/3 AC 实现与断言充分（补 FR-02 边界） |
-| `06-reviews.md` | `docs/design/22-trade-ac-coverage-audit.md`（并行任务 PR #11） | 6/6 AC 实现与断言充分 |
-| `07-auth-session.md` | `docs/design/23-page-auth-ac-coverage-audit.md`（PR #12 已合并） | AC-1~7、9~14 实现与断言充分；**AC-8 为历史条款冲突，待修订 SRS** |
+| `06-reviews.md` | `docs/audits/25-trade-ac-coverage.md`（并行任务 PR #11） | 6/6 AC 实现与断言充分 |
+| `07-auth-session.md` | `docs/audits/23-page-auth-ac-coverage.md`（PR #12 已合并） | AC-1~7、9~14 实现与断言充分；**AC-8 为历史条款冲突，待修订 SRS** |
 | `08-access-control.md` | 01/02/04 审计 + 本文档 §2 | 14/14 AC 实现与断言充分 |
 | `09-demo-polish.md` | 本文档 §2 | 13/13 AC 实现与断言充分 |
 

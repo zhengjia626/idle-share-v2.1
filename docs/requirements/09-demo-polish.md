@@ -1,7 +1,7 @@
 # 09-demo-polish — 演示体验打磨需求
 
 > 适用阶段：单机原型 / 演示（见 `CLAUDE.md`「当前状态」）。
-> 关联设计：`docs/design/19-demo-polish-adr.md`。
+> 关联设计：`docs/adr/19-demo-polish.md`。
 
 ## 1. 目标
 

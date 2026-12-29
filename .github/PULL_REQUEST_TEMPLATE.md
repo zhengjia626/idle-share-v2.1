@@ -9,7 +9,7 @@
 ## 关联文档（必填）
 
 - 需求：`docs/requirements/xx-*.md` 第 __ 节
-- 设计：`docs/design/xx-*.md` 第 __ 节
+- 设计：`docs/adr/`、`docs/specs/`、`docs/guides/`、`docs/audits/` 中对应文件 第 __ 节
 - （无文档变更请写明原因：______）
 
 ## 变更说明

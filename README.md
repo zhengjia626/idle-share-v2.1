@@ -18,7 +18,10 @@
 ## 目录
 
 - `docs/requirements/` — 需求文档
-- `docs/design/` — 设计文档与 ADR
+- `docs/adr/` — 架构决策记录（ADR）
+- `docs/specs/` — 规范契约（数据模型、API 契约、认证设计等）
+- `docs/guides/` — 使用与部署指南
+- `docs/audits/` — 验收覆盖审计
 - `app/` — 应用代码（Flask 应用：auth / items / requests / trades / notifications / messages / me / reviews / web）
 - `templates/` — Jinja2 模板
 - `static/` — 静态资源
@@ -68,7 +71,7 @@ IDLE_SHARE_UPLOAD_DIR=/tmp/idle-share-demo-uploads \
 
 演示账号 `linxiao` / `chenmo` / `suqing`，密码统一 `demo1234`。
 完整走查脚本、页面地图与自动化验证命令见
-[docs/design/18-local-demo-and-test-guide.md](docs/design/18-local-demo-and-test-guide.md)。
+[docs/guides/18-local-demo-and-test-guide.md](docs/guides/18-local-demo-and-test-guide.md)。
 
 ## 协作开发
 
