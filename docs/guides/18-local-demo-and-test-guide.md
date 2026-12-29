@@ -81,6 +81,15 @@ IDLE_SHARE_UPLOAD_DIR=/tmp/idle-share-demo-uploads \
 2. **Mac mini 防火墙已放行 5001 端口**（系统设置 → 网络 → 防火墙 → 选项 → 允许入站连接：端口 5001）。
 3. **Windows 已安装 SSH 客户端**（Windows 10/11 自带 OpenSSH 客户端，可在 PowerShell/CMD 执行 `ssh -V` 确认）。
 4. **Mac mini 已安装 Python 3.12+ 与项目依赖**（见 §2 环境准备）。
+5. **5001 端口无残留进程**（启动前必查，否则会访问到旧服务）：
+
+   ```bash
+   lsof -i :5001 -P -n
+   ```
+
+   若输出中已有 `app.py` 进程，先执行 `kill <PID>` 清理干净再启动。
+
+   > **为什么必须清理**：绑定 `0.0.0.0` 的新进程**不会取代**已绑定具体 IP（如 Tailscale IP）的旧进程——两者可以同时存在，但浏览器访问具体 IP 时流量走的是更精确的那个旧绑定。结果是新启动的服务看似正常，浏览器访问的却仍是旧代码 + 旧数据库。
 
 ---
 
@@ -182,9 +191,30 @@ http://100.111.128.102:5001/
 - 是否误用了 `127.0.0.1`（Windows 浏览器访问 `127.0.0.1:5001` 只会访问 Windows 本机，而非 Mac mini）；
 - 方式 B 额外检查：Tailscale 在两台机器上是否都是 connected 状态。
 
+**能打开页面但数据/账号不对**（如登录演示账号报 401、页面样式是旧版）时，检查是否访问到了残留的旧进程：
+
+```bash
+lsof -i :5001 -P -n
+```
+
+若输出多于一行 `app.py`，说明有多个实例同时监听。比对 `STARTED` 时间与 `NAME` 列的监听地址：
+
+- 绑定具体 IP（如 `100.111.128.102:5001`）的实例**优先**于绑定 `*:5001`（即 `0.0.0.0`）的实例；
+- 浏览器访问具体 IP 时命中的是前者——即使它是几天前启动的旧进程。
+
+确认残留进程的环境变量以定位它读的是哪个数据库：
+
+```bash
+ps eww -p <PID> | tr ' ' '\n' | grep IDLE_SHARE
+```
+
+停掉所有旧进程后重新启动即可（`kill <PID>`）。
+
 #### 停止站点
 
 回到 Mac mini 终端，按 `Ctrl+C` 停止 Flask 服务器；或执行 `exit` 退出 SSH 会话（服务器会随终端会话停止，如需后台运行请使用 `nohup` 或 `screen`/`tmux`）。
+
+下次启动前务必重新执行 `lsof -i :5001 -P -n` 确认端口已释放。
 
 ## 4. 演示账号与数据覆盖
 
@@ -316,7 +346,10 @@ seed 演示数据集（`scripts/seed_demo_data.py`）由 `tests/test_seed_demo_d
 
 | 现象 | 原因与处理 |
 |---|---|
-| 端口被占用 / 连不上 | 换端口：`IDLE_SHARE_PORT=5002 .venv/bin/python app.py` |
+| 端口被占用 / 连不上 | 先查残留进程：`lsof -i :5001 -P -n`，有旧实例则 `kill <PID>`。换端口（`IDLE_SHARE_PORT=5002`）只是绕开，浏览器地址也要同步改，且旧进程仍可能抢占原地址 |
+| 登录演示账号报 401 `Invalid username or password` | 实际连的不是演示库。确认 `IDLE_SHARE_DB=/tmp/idle-share-demo.db`（不是仓库内 `idle_share.db`，后者只有 `demo`/`guest`/`elecfan`），且已执行 seed |
+| 登录失败返回 JSON 而非错误页 | 连到了旧代码进程（旧版本无页面错误处理器 `render_page_error`）。`lsof -i :5001 -P -n` 排查残留实例 |
+| 页面能打开但数据是旧的 | 同上，旧进程占用了更精确的监听地址（具体 IP 优先于 `0.0.0.0`） |
 | 列表有物品但图片 404 | `IDLE_SHARE_UPLOAD_DIR` 必须与 seed 时的 `--uploads` 一致 |
 | 匿名点「发布」被弹到登录页 | 预期行为：写操作要求登录，guest 回退已移除 |
 | 演示库数据重复累加 | seed 时加 `--reset` |
@@ -325,8 +358,17 @@ seed 演示数据集（`scripts/seed_demo_data.py`）由 `tests/test_seed_demo_d
 
 ## 9. 演示自查清单
 
+环境确认（先做，否则后续条目可能测到旧服务）：
+
+- [ ] `lsof -i :5001 -P -n` 只有一个 `app.py` 进程，无残留实例
+- [ ] 该进程 `IDLE_SHARE_DB` 指向 `/tmp/idle-share-demo.db`，`IDLE_SHARE_UPLOAD_DIR` 指向 `/tmp/idle-share-demo-uploads`
+- [ ] 浏览器地址是 `http://<Mac mini IP>:5001/`，不是 `127.0.0.1`
+
+功能验收：
+
 - [ ] 首页能看到 5 件在售物品，图片可正常显示
 - [ ] 未登录访问写操作被拦到登录页
+- [ ] 用 `linxiao` / `demo1234` 能成功登录（失败报 401 说明连的不是演示库）
 - [ ] 交换请求必须带交换物
 - [ ] 协商发言在请求线程里可见，通知可跳转回线程
 - [ ] 接受请求后自动生成交易，完成后物品下架
