@@ -1,4 +1,4 @@
-# 19-demo-polish-adr — 演示体验打磨设计决策
+# 19-demo-polish — 演示体验打磨设计决策
 
 > 关联需求：`docs/requirements/09-demo-polish.md`。
 > 状态：已实施（单机演示定位，不改后端）。

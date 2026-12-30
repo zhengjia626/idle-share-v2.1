@@ -1,4 +1,4 @@
-# 23-page-auth-ac-coverage-audit — 页面鉴权验收覆盖审计
+# 23-page-auth-ac-coverage — 页面鉴权验收覆盖审计
 
 > 关联规范：`docs/requirements/07-auth-session.md` §4（AC-5~14）、`docs/adr/19-demo-polish.md`、
 > `docs/adr/20-multi-agent-collaboration.md` §3、`CONTRIBUTING.md` §2–§4。

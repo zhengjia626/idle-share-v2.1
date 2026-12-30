@@ -5,7 +5,7 @@
 ## 背景
 
 - 当前仅 `app.py` 的 `app.run()`（Flask 开发服务器），不适合生产。
-- CLAUDE.md「下一步」包含多实例部署演进；前置条件已具备：令牌落库（`12-auth-session-design.md`）、PostgreSQL 兼容层（`13-postgres-compat-fix.md`，真实 PG 冒烟见 CI `postgres-e2e` job）。
+- CLAUDE.md「下一步」包含多实例部署演进；前置条件已具备：令牌落库（`docs/specs/12-auth-session.md`）、PostgreSQL 兼容层（`docs/adr/13-postgres-compat.md`，真实 PG 冒烟见 CI `postgres-e2e` job）。
 - gunicorn 以 `app:create_app()` 工厂方式启动时，每个 worker 进程各调用一次 `create_app()` → 各执行一次 schema 初始化；多个 worker 同时启动存在补列竞态。
 
 ## 决策
@@ -40,4 +40,4 @@ IDLE_SHARE_UPLOAD_DIR=/var/lib/idle-share/uploads \
 
 - 单测：PostgreSQL 初始化语句含 `ADD COLUMN IF NOT EXISTS`；SQLite 补列容忍重复列、其它错误照常抛出。
 - 本地以 gunicorn 2 workers（SQLite 临时库）启动，实际请求首页与注册接口。
-- 真实 PostgreSQL 端到端验证由 CI `postgres-e2e` job 覆盖（`postgres:16` + `scripts/pg_e2e_smoke.py`）；本机未单独起 PG 实跑，详见 `13-postgres-compat-fix.md`。
+- 真实 PostgreSQL 端到端验证由 CI `postgres-e2e` job 覆盖（`postgres:16` + `scripts/pg_e2e_smoke.py`）；本机未单独起 PG 实跑，详见 `docs/adr/13-postgres-compat.md`。

@@ -1,4 +1,4 @@
-# 25-trade-ac-coverage-audit — 交易线验收覆盖审计
+# 25-trade-ac-coverage — 交易线验收覆盖审计
 
 > 关联规范：`CONTRIBUTING.md` §2（文档先行）、§4（交易线文件所有权）；
 > 关联需求：`docs/requirements/03-transaction-order.md`、`docs/requirements/06-reviews.md`；

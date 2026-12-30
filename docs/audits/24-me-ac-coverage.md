@@ -1,4 +1,4 @@
-# 24-me-ac-coverage-audit — 个人中心验收覆盖审计与全仓矩阵
+# 24-me-ac-coverage — 个人中心验收覆盖审计与全仓矩阵
 
 > 关联规范：`docs/requirements/05-me.md` §4、`docs/requirements/09-demo-polish.md` §4、
 > `docs/requirements/08-access-control.md` §4（AC-3~8）、`docs/adr/20-multi-agent-collaboration.md` §3、

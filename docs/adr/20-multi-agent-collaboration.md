@@ -1,4 +1,4 @@
-# 20-multi-agent-collaboration-arch — 多智能体协同开发架构
+# 20-multi-agent-collaboration — 多智能体协同开发架构
 
 > 关联规范：`CLAUDE.md` §3（工作流）与 §3.1（多智能体并行模式）、`CONTRIBUTING.md`（分支/PR/文件所有权/验收门禁）。
 > 状态：规划中（待首批并行任务验证）。
