@@ -6,21 +6,18 @@
 <ul class="my-items-list">
 {% for item in items %}
   <li class="my-item-card">
-    <button type="submit" class="btn btn-primary btn-sm">编辑</button>
+    <a href="/items/{{ item.id }}">{{ item.name }}</a>
     <span class="badge badge-{{ item.status }}">{{ item.status }}</span>
     <div class="item-actions">
       {% if item.status == "正常" %}
-        <form method="post" action="/items/{{ item.id }}/edit" style="display:inline; gap:0.75rem;">
-          <button type="submit" class="btn btn-primary btn-sm">编辑</button>
-        </form>
-        <form method="post" action="/items/{{ item.id }}/archive" style="display:inline; gap:0.75rem;">
+        <a href="/items/{{ item.id }}/edit" class="btn btn-primary btn-sm">编辑</a>
+        <form method="post" action="/items/{{ item.id }}/archive" style="display:inline">
           <button type="submit" class="btn btn-ghost">下架</button>
         </form>
-      {% else %}
-        <form method="post" action="/items/{{ item.id }}/delete" style="display:inline; gap:0.75rem; onsubmit="return confirm('确定删除该物品吗？');">
-          <button type="submit" class="btn btn-sm btn-danger">删除</button>
-        </form>
       {% endif %}
+      <form method="post" action="/items/{{ item.id }}/delete" style="display:inline" onsubmit="return confirm('确定删除该物品吗？');">
+        <button type="submit" class="btn btn-sm btn-danger">删除</button>
+      </form>
     </div>
   </li>
 {% endfor %}
