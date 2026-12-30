@@ -332,14 +332,21 @@ tr.unread td { background: #fef3c7; }
 }
 .my-item-card a { text-decoration: none; color: #111827; font-weight: 500; }
 .my-item-card a:hover { text-decoration: underline; }
-.item-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+.item-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+.item-actions form { margin: 0; }
 .badge {
   display: inline-block;
   font-size: 0.78rem;
   font-weight: 600;
-  padding: 0.12rem 0.5rem;
+  padding: 0.28rem 0.5rem;
   border-radius: 999px;
   border: 1px solid #d1d5db;
+  vertical-align: middle;
   color: #4b5563;
   background: #f9fafb;
 }
