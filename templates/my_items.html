@@ -10,9 +10,9 @@
     <span class="badge badge-{{ item.status }}">{{ item.status }}</span>
     <div class="item-actions">
       {% if item.status == "正常" %}
-        <a href="/items/{{ item.id }}/edit" class="btn btn-sm">编辑</a>
+        <a href="/items/{{ item.id }}/edit" class="btn btn-primary btn-sm">编辑</a>
         <form method="post" action="/items/{{ item.id }}/archive" style="display:inline">
-          <button type="submit" class="btn btn-sm btn-ghost">下架</button>
+          <button type="submit" class="btn btn-ghost">下架</button>
         </form>
       {% endif %}
       <form method="post" action="/items/{{ item.id }}/delete" style="display:inline" onsubmit="return confirm('确定删除该物品吗？');">
