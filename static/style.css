@@ -331,6 +331,7 @@ tr.unread td { background: #fef3c7; }
   background: #fff;
 }
 .my-item-card a { text-decoration: none; color: #111827; font-weight: 500; }
+.my-item-card > a:first-child { flex: 1; }
 .my-item-card a:hover { text-decoration: underline; }
 .item-actions {
   display: flex;
