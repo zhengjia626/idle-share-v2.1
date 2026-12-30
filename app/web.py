@@ -302,13 +302,19 @@ def index():
         category = category.strip()
         if category == "":
             category = None
+    region = request.args.get("region")
+    if region is not None:
+        region = region.strip()
+        if region == "":
+            region = None
     try:
         page = parse_int_arg(request.args, "page", 1, minimum=1)
         per_page = parse_int_arg(request.args, "per_page", 20, maximum=100)
     except APIError:
         abort(400)
     data, total = query_items(
-        conn, category=category, keyword=q, page=page, per_page=per_page
+        conn, category=category, keyword=q, region=region,
+        page=page, per_page=per_page
     )
     items = []
     for item in data:
@@ -318,11 +324,19 @@ def index():
         "SELECT name FROM Category ORDER BY name"
     ).fetchall()
     categories = [row["name"] for row in cat_rows]
+    region_rows = conn.execute(
+        "SELECT DISTINCT region FROM Item"
+        " WHERE status = '正常' AND region IS NOT NULL AND region != ''"
+        " ORDER BY region"
+    ).fetchall()
+    regions = [row["region"] for row in region_rows]
     pagination = build_pagination(request.args, total, per_page, page)
     return render_template(
         "index.html",
         items=items,
         categories=categories,
+        regions=regions,
+        region=region or "",
         q=q or "",
         category=category or "",
         page=page,
@@ -399,6 +413,7 @@ def create_item_page():
         "name": request.form.get("name", ""),
         "category": request.form.get("category", ""),
         "trade_method": request.form.get("trade_method", ""),
+        "region": request.form.get("region", "").strip() or None,
     }
     description = request.form.get("description")
     if description:
@@ -467,6 +482,7 @@ def update_item_page(item_id):
             "name": request.form.get("name", ""),
             "category": request.form.get("category", ""),
             "trade_method": request.form.get("trade_method", ""),
+            "region": request.form.get("region", "").strip() or None,
         }
         description = request.form.get("description")
         if description:

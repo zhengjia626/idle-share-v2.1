@@ -230,7 +230,7 @@ ps eww -p <PID> | tr ' ' '\n' | grep IDLE_SHARE
 
 | 数据 | 数量 | 可见页面 | 对应需求 |
 |---|---|---|---|
-| 分类 | 6 | 首页筛选、发布页下拉 | `01-publish-browse.md` |
+| 分类 | 7 | 首页筛选、发布页下拉（含默认「其他」分类） | `01-publish-browse.md` |
 | 物品（带 PNG 图片） | 6 条，其中 1 条因交易完成已下架，首页可见 5 条 | `/`、`/items/<id>`、`/items/mine` | `01-publish-browse.md` |
 | 成交请求（已接受 + 3 条协商消息，交易待处理） | 1 | `/requests`、`/requests/<id>/messages` | `02-exchange-request.md`、`04-notifications.md` |
 | 交换请求（待处理，已指定交换物） | 1 | `/requests` | `02-exchange-request.md` |
@@ -320,7 +320,7 @@ python scripts/pg_e2e_smoke.py <postgres-dsn>  # PostgreSQL 冒烟（需真实 P
 匿名写操作需登录 → 交换完成后双方物品下架 → 协商线程与通知回复。
 
 seed 演示数据集（`scripts/seed_demo_data.py`）由 `tests/test_seed_demo_data.py`
-断言：分类 6、用户 3、物品 6（其中 1 条已下架，首页可见 5 条）、图片 6、
+断言：分类 7、用户 3、物品 6（其中 1 条已下架，首页可见 5 条）、图片 6、
 请求 3、协商消息 4、交易 2、评价 1、通知 10。
 
 > 沙箱环境提示：某些受限运行环境（agent sandbox、部分容器）会对系统临时

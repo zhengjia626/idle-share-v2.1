@@ -22,7 +22,7 @@ def test_seed_creates_documented_demo_dataset(tmp_path):
     upload_dir = tmp_path / "uploads"
     summary = seed_demo.seed(str(db_path), str(upload_dir))
     expected = {
-        "分类": 6,
+        "分类": 7,
         "用户": 3,
         "物品": 6,
         "图片": 6,

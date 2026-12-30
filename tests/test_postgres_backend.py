@@ -74,6 +74,6 @@ def test_init_db_postgres_with_fake_connection(monkeypatch):
         for s in schema_statements
     )
     alter_statements = [s for s in fake.log if "ALTER TABLE" in s]
-    assert len(alter_statements) == 2
+    assert len(alter_statements) == 3
     for statement in alter_statements:
-        assert 'ALTER TABLE "User" ADD COLUMN IF NOT EXISTS' in statement
+        assert "ADD COLUMN IF NOT EXISTS" in statement

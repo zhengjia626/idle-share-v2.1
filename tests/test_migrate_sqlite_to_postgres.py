@@ -41,7 +41,7 @@ def test_table_columns_matches_schema():
     cols = mig.table_columns(conn, "Item")
     assert cols == [
         "id", "seller_id", "category_id", "name", "description",
-        "trade_method", "status", "created_at",
+        "trade_method", "region", "status", "created_at",
     ]
 
 
