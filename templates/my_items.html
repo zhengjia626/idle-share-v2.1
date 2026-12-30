@@ -10,8 +10,10 @@
     <span class="badge badge-{{ item.status }}">{{ item.status }}</span>
     <div class="item-actions">
       {% if item.status == "正常" %}
-        <a href="/items/{{ item.id }}/edit" class="btn btn-primary btn-sm">编辑</a>
-        <form method="post" action="/items/{{ item.id }}/archive" style="display:inline">
+        <form method="post" action="/items/{{ item.id }}/edit" style="display:inline; gap:0.75rem;">
+          <button type="submit" class="btn btn-ghost">编辑</button>
+        </form>
+        <form method="post" action="/items/{{ item.id }}/archive" style="display:inline; gap:0.75rem;">
           <button type="submit" class="btn btn-ghost">下架</button>
         </form>
       {% endif %}
