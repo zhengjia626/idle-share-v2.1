@@ -45,6 +45,12 @@ def test_table_columns_matches_schema():
     ]
 
 
+def test_clear_seeded_categories_deletes_init_db_seed():
+    cursor = FakeCursor()
+    mig.clear_seeded_categories(cursor)
+    assert cursor.calls == [("DELETE FROM category", ())]
+
+
 def test_migrate_table_builds_insert_with_row_values():
     cursor = FakeCursor()
     row = [1, 1, 1, "相机", None, None, None, None]

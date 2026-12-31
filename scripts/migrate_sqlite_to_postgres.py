@@ -53,6 +53,16 @@ def create_schema(connection):
     init_db(PgDbProxy(connection))
 
 
+def clear_seeded_categories(target_cursor):
+    """Remove rows seeded by init_db before copying source categories.
+
+    init_db inserts the default '其他' category into a fresh PostgreSQL
+    schema. Copying source Category rows with their original ids would
+    collide with that seeded row, so clear it first.
+    """
+    target_cursor.execute("DELETE FROM category")
+
+
 def migrate_table(source, target_cursor, table, columns):
     rows = source.execute(
         'SELECT * FROM "%s"' % table
@@ -93,6 +103,7 @@ def main(argv):
     try:
         create_schema(target)
         cursor = target.cursor()
+        clear_seeded_categories(cursor)
         for table in TABLES:
             columns = table_columns(source, table)
             if columns:
