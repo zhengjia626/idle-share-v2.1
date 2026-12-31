@@ -32,6 +32,10 @@ def create_pending_request(app, client):
         "category": "books",
         "trade_method": "自提",
         "images": [],
+        "province": "浙江省",
+        "city": "杭州市",
+        "district": "西湖区",
+        "street": "文新街道",
     }, headers=auth_header(token_seller))
     assert item.status_code == 201
     req = client.post("/api/requests", json={
@@ -104,6 +108,7 @@ def create_item_via_api(client, token, name="相机"):
         "category": "books",
         "trade_method": "自提",
         "images": [],
+        "province": "浙江省", "city": "杭州市", "district": "西湖区",
     }, headers=auth_header(token))
     assert resp.status_code == 201
     return resp.get_json()["id"]
@@ -118,6 +123,7 @@ def test_create_item_page_saves_description(app, client, web_login):
         "category": "books",
         "trade_method": "自提",
         "description": "九成新",
+        "province": "浙江省", "city": "杭州市", "district": "西湖区",
     })
     assert resp.status_code == 302
     detail = client.get(resp.headers["Location"]).data.decode()
@@ -134,6 +140,7 @@ def test_create_item_page_invalid_trade_method_returns_400(
         "name": "台灯",
         "category": "books",
         "trade_method": "空投",
+        "province": "浙江省", "city": "杭州市", "district": "西湖区",
     })
     assert resp.status_code == 400
     assert "Invalid trade_method" in resp.data.decode()

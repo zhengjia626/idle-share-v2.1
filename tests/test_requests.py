@@ -29,6 +29,10 @@ def create_item(client, token, **overrides):
         "category": "books",
         "trade_method": "自提",
         "images": [{"url": "http://example.com/desk.jpg"}],
+        "province": "浙江省",
+        "city": "杭州市",
+        "district": "西湖区",
+        "street": "文新街道",
     }
     payload.update(overrides)
     return client.post(

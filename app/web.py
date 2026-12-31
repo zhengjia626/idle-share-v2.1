@@ -307,6 +307,26 @@ def index():
         region = region.strip()
         if region == "":
             region = None
+    province = request.args.get("province")
+    if province is not None:
+        province = province.strip()
+        if province == "":
+            province = None
+    city = request.args.get("city")
+    if city is not None:
+        city = city.strip()
+        if city == "":
+            city = None
+    district = request.args.get("district")
+    if district is not None:
+        district = district.strip()
+        if district == "":
+            district = None
+    street = request.args.get("street")
+    if street is not None:
+        street = street.strip()
+        if street == "":
+            street = None
     try:
         page = parse_int_arg(request.args, "page", 1, minimum=1)
         per_page = parse_int_arg(request.args, "per_page", 20, maximum=100)
@@ -314,6 +334,7 @@ def index():
         abort(400)
     data, total = query_items(
         conn, category=category, keyword=q, region=region,
+        province=province, city=city, district=district, street=street,
         page=page, per_page=per_page
     )
     items = []
@@ -324,6 +345,32 @@ def index():
         "SELECT name FROM Category ORDER BY name"
     ).fetchall()
     categories = [row["name"] for row in cat_rows]
+    # Admin division dropdowns: distinct values for each level
+    province_rows = conn.execute(
+        "SELECT DISTINCT province FROM Item"
+        " WHERE status = '正常' AND province IS NOT NULL AND province != ''"
+        " ORDER BY province"
+    ).fetchall()
+    provinces = [row["province"] for row in province_rows]
+    city_rows = conn.execute(
+        "SELECT DISTINCT city FROM Item"
+        " WHERE status = '正常' AND city IS NOT NULL AND city != ''"
+        " ORDER BY city"
+    ).fetchall()
+    cities = [row["city"] for row in city_rows]
+    district_rows = conn.execute(
+        "SELECT DISTINCT district FROM Item"
+        " WHERE status = '正常' AND district IS NOT NULL AND district != ''"
+        " ORDER BY district"
+    ).fetchall()
+    districts = [row["district"] for row in district_rows]
+    street_rows = conn.execute(
+        "SELECT DISTINCT street FROM Item"
+        " WHERE status = '正常' AND street IS NOT NULL AND street != ''"
+        " ORDER BY street"
+    ).fetchall()
+    streets = [row["street"] for row in street_rows]
+    # Legacy region for backward compat
     region_rows = conn.execute(
         "SELECT DISTINCT region FROM Item"
         " WHERE status = '正常' AND region IS NOT NULL AND region != ''"
@@ -331,18 +378,35 @@ def index():
     ).fetchall()
     regions = [row["region"] for row in region_rows]
     pagination = build_pagination(request.args, total, per_page, page)
+    # Load admin divisions JSON for cascading dropdowns
+    import json
+    from pathlib import Path
+    admin_div_path = Path(current_app.static_folder) / "admin-divisions.json"
+    admin_divisions = {}
+    if admin_div_path.exists():
+        with admin_div_path.open(encoding="utf-8") as f:
+            admin_divisions = json.load(f)
     return render_template(
         "index.html",
         items=items,
         categories=categories,
         regions=regions,
         region=region or "",
+        provinces=provinces,
+        province=province or "",
+        cities=cities,
+        city=city or "",
+        districts=districts,
+        district=district or "",
+        streets=streets,
+        street=street or "",
         q=q or "",
         category=category or "",
         page=page,
         per_page=per_page,
         total=total,
         pagination=pagination,
+        admin_divisions=admin_divisions,
     )
 
 
@@ -404,7 +468,21 @@ def new_item_page():
         "SELECT name FROM Category ORDER BY id"
     ).fetchall()
     categories = [row["name"] for row in rows]
-    return render_template("item_new.html", categories=categories)
+    # Load admin divisions JSON for cascading dropdowns
+    import json
+    from pathlib import Path
+    admin_div_path = Path(current_app.static_folder) / "admin-divisions.json"
+    admin_divisions = {}
+    if admin_div_path.exists():
+        with admin_div_path.open(encoding="utf-8") as f:
+            admin_divisions = json.load(f)
+    provinces = list(admin_divisions.keys())
+    return render_template(
+        "item_new.html",
+        categories=categories,
+        admin_divisions=admin_divisions,
+        provinces=provinces,
+    )
 
 
 @web_bp.route("/items/new", methods=["POST"])
@@ -414,6 +492,10 @@ def create_item_page():
         "category": request.form.get("category", ""),
         "trade_method": request.form.get("trade_method", ""),
         "region": request.form.get("region", "").strip() or None,
+        "province": request.form.get("province", "").strip() or None,
+        "city": request.form.get("city", "").strip() or None,
+        "district": request.form.get("district", "").strip() or None,
+        "street": request.form.get("street", "").strip() or None,
     }
     description = request.form.get("description")
     if description:
@@ -422,6 +504,10 @@ def create_item_page():
         raise APIError(400, "Missing required field 'name'")
     if data["trade_method"] not in TRADE_METHODS:
         raise APIError(400, "Invalid trade_method")
+    # Validate required admin division fields (province/city/district)
+    for field in ("province", "city", "district"):
+        if not data.get(field):
+            raise APIError(400, f"Missing required field '{field}'")
     item = insert_new_item(data, current_user_id())
     return redirect("/items/%d" % item["id"])
 
@@ -468,7 +554,22 @@ def edit_item_page(item_id):
             "SELECT name FROM Category ORDER BY id"
         ).fetchall()
     ]
-    return render_template("item_edit.html", item=data, categories=categories)
+    # Load admin divisions JSON for cascading dropdowns
+    import json
+    from pathlib import Path
+    admin_div_path = Path(current_app.static_folder) / "admin-divisions.json"
+    admin_divisions = {}
+    if admin_div_path.exists():
+        with admin_div_path.open(encoding="utf-8") as f:
+            admin_divisions = json.load(f)
+    provinces = list(admin_divisions.keys())
+    return render_template(
+        "item_edit.html",
+        item=data,
+        categories=categories,
+        admin_divisions=admin_divisions,
+        provinces=provinces,
+    )
 
 
 @web_bp.route("/items/<int:item_id>/edit", methods=["POST"])
@@ -483,6 +584,12 @@ def update_item_page(item_id):
             "category": request.form.get("category", ""),
             "trade_method": request.form.get("trade_method", ""),
             "region": request.form.get("region", "").strip() or None,
+            "province": request.form.get("province", "").strip() or None,
+            "city": request.form.get("city", "").strip() or None,
+            "district": request.form.get("district", "").strip() or None,
+            "street": (
+                request.form.get("street", "").strip() or None
+            ),
         }
         description = request.form.get("description")
         if description:
@@ -491,6 +598,11 @@ def update_item_page(item_id):
             raise APIError(400, "Missing required field 'name'")
         if data["trade_method"] not in TRADE_METHODS:
             raise APIError(400, "Invalid trade_method")
+        # Validate required admin division fields if provided
+        # (province/city/district)
+        for field in ("province", "city", "district"):
+            if field in data and data[field] is not None and data[field] == "":
+                raise APIError(400, f"Missing required field '{field}'")
         conn = get_db()
         update_item_fields(conn, item_id, data, user_id)
     except APIError as e:

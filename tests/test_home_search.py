@@ -34,6 +34,10 @@ def create_item(client, token, name, category):
         "category": category,
         "trade_method": "自提",
         "images": [],
+        "province": "浙江省",
+        "city": "杭州市",
+        "district": "西湖区",
+        "street": "文新街道",
     }, headers=auth_header(token))
     assert resp.status_code == 201
     return resp.get_json()["id"]
@@ -85,6 +89,10 @@ def create_item_with_region(client, token, name, category, region):
         "trade_method": "自提",
         "region": region,
         "images": [],
+        "province": "浙江省",
+        "city": "杭州市",
+        "district": "西湖区",
+        "street": "文新街道",
     }, headers=auth_header(token))
     assert resp.status_code == 201
     return resp.get_json()["id"]

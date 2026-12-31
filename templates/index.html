@@ -1,22 +1,46 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>闲置物品列表</h1>
-<form method="get" action="/" class="search-form">
+<form method="get" action="/" class="search-form" id="search-form">
   <input type="text" name="q" value="{{ q }}" placeholder="搜索名称或描述">
-  <select name="category">
+  <select name="category" id="filter-category">
     <option value="">全部分类</option>
     {% for c in categories %}
       <option value="{{ c }}"{% if c == category %} selected{% endif %}>{{ c }}</option>
     {% endfor %}
   </select>
-  <select name="region">
+  <select name="province" id="filter-province">
+    <option value="">全部省份</option>
+    {% for p in provinces %}
+      <option value="{{ p }}"{% if p == province %} selected{% endif %}>{{ p }}</option>
+    {% endfor %}
+  </select>
+  <select name="city" id="filter-city">
+    <option value="">全部城市</option>
+    {% for c in cities %}
+      <option value="{{ c }}"{% if c == city %} selected{% endif %}>{{ c }}</option>
+    {% endfor %}
+  </select>
+  <select name="district" id="filter-district">
+    <option value="">全部区县</option>
+    {% for d in districts %}
+      <option value="{{ d }}"{% if d == district %} selected{% endif %}>{{ d }}</option>
+    {% endfor %}
+  </select>
+  <select name="street" id="filter-street">
+    <option value="">全部街道</option>
+    {% for s in streets %}
+      <option value="{{ s }}"{% if s == street %} selected{% endif %}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <select name="region" id="filter-region" style="display:none;">
     <option value="">全部地区</option>
     {% for r in regions %}
       <option value="{{ r }}"{% if r == region %} selected{% endif %}>{{ r }}</option>
     {% endfor %}
   </select>
   <button type="submit">搜索</button>
-  {% if q or category %}
+  {% if q or category or province or city or district or street or region %}
     <a href="/" class="btn btn-ghost">清除筛选</a>
   {% endif %}
 </form>
@@ -63,4 +87,72 @@
   {% endfor %}
 </nav>
 {% endif %}
+
+<script>
+// Admin division cascading dropdowns for index page
+const adminDivisionsIndex = {{ admin_divisions|tojson if admin_divisions is defined else '{}' }};
+const provSel = document.getElementById('filter-province');
+const citySel = document.getElementById('filter-city');
+const distSel = document.getElementById('filter-district');
+const streetSel = document.getElementById('filter-street');
+
+function setOptions(sel, items, placeholder) {
+    const cur = sel.value;
+    sel.innerHTML = '';
+    const first = document.createElement('option');
+    first.value = ''; first.textContent = placeholder;
+    sel.appendChild(first);
+    items.forEach(v => {
+        const o = document.createElement('option');
+        o.value = v; o.textContent = v;
+        if (v === cur) o.selected = true;
+        sel.appendChild(o);
+    });
+}
+
+function resetBelow(sel) {
+    const all = [citySel, distSel, streetSel];
+    const idx = all.indexOf(sel);
+    if (idx >= 0) {
+        for (let i = idx; i < all.length; i++) {
+            setOptions(all[i], [], ['全部城市', '全部区县', '全部街道'][i]);
+        }
+    }
+}
+
+provSel?.addEventListener('change', () => {
+    const prov = provSel.value;
+    if (prov && adminDivisionsIndex[prov]) {
+        const cities = Object.keys(adminDivisionsIndex[prov]);
+        setOptions(citySel, cities, '全部城市');
+    } else {
+        setOptions(citySel, [], '全部城市');
+    }
+    resetBelow(citySel);
+});
+
+citySel?.addEventListener('change', () => {
+    const prov = provSel.value;
+    const city = citySel.value;
+    if (prov && city && adminDivisionsIndex[prov] && adminDivisionsIndex[prov][city]) {
+        const districts = Object.keys(adminDivisionsIndex[prov][city]);
+        setOptions(distSel, districts, '全部区县');
+    } else {
+        setOptions(distSel, [], '全部区县');
+    }
+    resetBelow(distSel);
+});
+
+distSel?.addEventListener('change', () => {
+    const prov = provSel.value;
+    const city = citySel.value;
+    const dist = distSel.value;
+    if (prov && city && dist && adminDivisionsIndex[prov] && adminDivisionsIndex[prov][city] && adminDivisionsIndex[prov][city][dist]) {
+        const streets = adminDivisionsIndex[prov][city][dist];
+        setOptions(streetSel, streets, '全部街道');
+    } else {
+        setOptions(streetSel, [], '全部街道');
+    }
+});
+</script>
 {% endblock %}

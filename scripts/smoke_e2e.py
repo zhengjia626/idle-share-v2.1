@@ -57,6 +57,9 @@ def step2(state, app, client):
             "category": "books",
             "trade_method": "自提",
             "images": [],
+            "province": "浙江省",
+            "city": "杭州市",
+            "district": "西湖区",
         },
         headers=auth(state["seller"]),
     )
@@ -159,15 +162,29 @@ def step10(state, app, client):
     """交换：买家以自己的物品换卖家的另一件物品，完成后两件都下架。"""
     target = client.post(
         "/api/items",
-        json={"name": "Chair", "category": "books",
-              "trade_method": "自提", "images": []},
+        json={
+            "name": "Chair",
+            "category": "books",
+            "trade_method": "自提",
+            "images": [],
+            "province": "浙江省",
+            "city": "杭州市",
+            "district": "西湖区",
+        },
         headers=auth(state["seller"]),
     )
     assert target.status_code == 201
     offered = client.post(
         "/api/items",
-        json={"name": "Shelf", "category": "books",
-              "trade_method": "自提", "images": []},
+        json={
+            "name": "Shelf",
+            "category": "books",
+            "trade_method": "自提",
+            "images": [],
+            "province": "浙江省",
+            "city": "杭州市",
+            "district": "西湖区",
+        },
         headers=auth(state["buyer"]),
     )
     assert offered.status_code == 201

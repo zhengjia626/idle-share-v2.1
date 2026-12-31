@@ -103,7 +103,9 @@ def create_item(client, token, name, category, desc, method, colour):
     resp = api(client, "post", "/api/items", token=token,
                json={"name": name, "category": category,
                      "trade_method": method, "description": desc,
-                     "images": []})
+                     "images": [],
+                     "province": "浙江省", "city": "杭州市",
+                     "district": "西湖区", "street": "文新街道"})
     item_id = resp.get_json()["id"]
     api(client, "post", "/api/items/%d/images" % item_id, token=token,
         data={"image": (io.BytesIO(png_bytes(64, 64, colour)),

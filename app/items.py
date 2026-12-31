@@ -34,6 +34,9 @@ def serialize_item(conn, item):
             (item["id"],),
         )
     ]
+    # Include admin division fields (may be null for legacy items)
+    for field in ("province", "city", "district", "street", "region"):
+        data[field] = item[field]
     return data
 
 
@@ -117,11 +120,15 @@ def insert_new_item(data, seller_id):
     item_id = insert_returning_id(
         conn,
         "INSERT INTO Item (seller_id, category_id, name, description,"
-        " trade_method, region, status)"
-        " VALUES (?, ?, ?, ?, ?, ?, '正常')",
+        " trade_method, region, province, city, district, street, status)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '正常')",
         (seller_id, category_row["id"], data["name"],
          data.get("description"), data["trade_method"],
-         data.get("region")),
+         data.get("region"),
+         data.get("province"),
+         data.get("city"),
+         data.get("district"),
+         data.get("street")),
     )
     for image_url in data.get("images", []):
         conn.execute(
@@ -144,6 +151,17 @@ def create_item():
     trade_method = require_str(data, "trade_method")
     if trade_method not in TRADE_METHODS:
         raise APIError(400, "Invalid trade_method")
+    # Admin division fields (province/city/district required, street optional)
+    for field in ("province", "city", "district"):
+        val = require_str(data, field)
+        if not val.strip():
+            raise APIError(400, f"{field} is required")
+        data[field] = val.strip()
+    street = data.get("street")
+    if street is not None:
+        if not isinstance(street, str):
+            raise APIError(400, "street must be a string")
+        data["street"] = street.strip() or None
     description = data.get("description")
     if description is not None and not isinstance(description, str):
         raise APIError(400, "description must be a string")
@@ -194,12 +212,17 @@ def serialize_items(conn, rows):
         if row["category_id"] in cat_names:
             entry["category"] = cat_names[row["category_id"]]
         entry["images"] = images_by_item.get(row["id"], [])
+        # Include admin division fields (may be null for legacy items)
+        for field in ("province", "city", "district", "street", "region"):
+            entry[field] = row[field]
         result.append(entry)
     return result
 
 
 def query_items(conn, category=None, keyword=None,
-                region=None, page=1, per_page=20):
+                region=None, province=None, city=None,
+                district=None, street=None,
+                page=1, per_page=20):
     clauses = ["status = '正常'"]
     params = []
     if category is not None:
@@ -210,6 +233,18 @@ def query_items(conn, category=None, keyword=None,
     if region is not None:
         clauses.append("region = ?")
         params.append(region)
+    if province is not None:
+        clauses.append("province = ?")
+        params.append(province)
+    if city is not None:
+        clauses.append("city = ?")
+        params.append(city)
+    if district is not None:
+        clauses.append("district = ?")
+        params.append(district)
+    if street is not None:
+        clauses.append("street = ?")
+        params.append(street)
     if keyword is not None:
         pattern = "%%%s%%" % keyword
         clauses.append("(name LIKE ? OR description LIKE ?)")
@@ -256,9 +291,22 @@ def list_items():
     region = args.get("region")
     if region is not None:
         region = region.strip() or None
+    province = args.get("province")
+    if province is not None:
+        province = province.strip() or None
+    city = args.get("city")
+    if city is not None:
+        city = city.strip() or None
+    district = args.get("district")
+    if district is not None:
+        district = district.strip() or None
+    street = args.get("street")
+    if street is not None:
+        street = street.strip() or None
     conn = get_db()
     data, total = query_items(
         conn, category=category, keyword=keyword, region=region,
+        province=province, city=city, district=district, street=street,
         page=page, per_page=per_page,
     )
     return jsonify({
@@ -283,7 +331,7 @@ def get_item(item_id):
 
 def update_item_fields(conn, item_id, data, user_id):
     allowed = ("name", "category", "description", "trade_method",
-               "region")
+               "region", "province", "city", "district", "street")
     if not any(field in data for field in allowed):
         raise APIError(400, "No updatable fields provided")
     row = conn.execute(
@@ -319,6 +367,12 @@ def update_item_fields(conn, item_id, data, user_id):
         if region is not None and not isinstance(region, str):
             raise APIError(400, "region must be a string or null")
         updates["region"] = (region.strip() or None) if region else None
+    for field in ("province", "city", "district", "street"):
+        if field in data:
+            val = data[field]
+            if val is not None and not isinstance(val, str):
+                raise APIError(400, f"{field} must be a string or null")
+            updates[field] = (val.strip() or None) if val else None
     assignments = ", ".join(
         "%s = ?" % field for field in updates
     )

@@ -29,6 +29,10 @@ def create_item(client, token, **overrides):
         "category": "books",
         "trade_method": "自提",
         "images": [{"url": "http://example.com/desk.jpg"}],
+        "province": "浙江省",
+        "city": "杭州市",
+        "district": "西湖区",
+        "street": "文新街道",
     }
     payload.update(overrides)
     return client.post(
@@ -96,7 +100,8 @@ def test_post_new_item_creates_and_redirects(app, client, web_login):
     resp = client.post(
         "/items/new",
         data={"name": "Lamp", "category": "books",
-              "trade_method": "自提"},
+              "trade_method": "自提",
+              "province": "浙江省", "city": "杭州市", "district": "西湖区"},
     )
     assert resp.status_code == 302
     location = resp.headers["Location"]
