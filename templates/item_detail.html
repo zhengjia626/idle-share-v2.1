@@ -20,6 +20,7 @@
   {% endif %}
 </div>
 <p><strong>分类：</strong>{{ item.category_name }}</p>
+{% if item.region %}<p><strong>地区：</strong>{{ item.region }}</p>{% endif %}
 <p><strong>期望成交方式：</strong>{{ item.trade_method }}</p>
 <p><strong>状态：</strong>{{ item.status }}</p>
 <p><strong>描述：</strong>{{ item.description if item.description else "（无描述）" }}</p>

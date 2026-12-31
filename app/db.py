@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS Item (
     name VARCHAR(128) NOT NULL,
     description TEXT,
     trade_method VARCHAR(32) NOT NULL,
+    region VARCHAR(64),
     status VARCHAR(16) NOT NULL DEFAULT '正常',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (seller_id) REFERENCES User(id),
@@ -138,6 +139,24 @@ def _ensure_request_offered_item_column(connection):
         )
 
 
+def _ensure_item_region_column(connection):
+    """Add Item.region to older databases."""
+    rows = connection.execute("PRAGMA table_info(Item)").fetchall()
+    names = {row[1] for row in rows}
+    if "region" not in names:
+        _add_column(connection, "Item", "region VARCHAR(64)")
+
+
+def _ensure_default_category(connection):
+    """Make sure the catch-all '其他' category exists (idempotent)."""
+    connection.execute(
+        "INSERT INTO Category (name)"
+        " SELECT ? WHERE NOT EXISTS"
+        " (SELECT 1 FROM Category WHERE name = ?)",
+        ("其他", "其他"),
+    )
+
+
 def is_postgres_database(database):
     return isinstance(database, str) and database.startswith(
         ("postgres://", "postgresql://")
@@ -233,6 +252,9 @@ def _init_db_postgres(connection):
     connection.execute(
         'ALTER TABLE "User" ADD COLUMN IF NOT EXISTS bio VARCHAR(255)'
     )
+    connection.execute(
+        "ALTER TABLE Item ADD COLUMN IF NOT EXISTS region VARCHAR(64)"
+    )
     connection.commit()
 
 
@@ -256,7 +278,9 @@ def init_db(connection):
         connection.executescript(SCHEMA)
         _ensure_user_profile_columns(connection)
         _ensure_request_offered_item_column(connection)
+        _ensure_item_region_column(connection)
         connection.commit()
+    _ensure_default_category(connection)
     _normalize_item_image_urls(connection)
     connection.commit()
 

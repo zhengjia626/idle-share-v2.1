@@ -41,8 +41,14 @@ def test_table_columns_matches_schema():
     cols = mig.table_columns(conn, "Item")
     assert cols == [
         "id", "seller_id", "category_id", "name", "description",
-        "trade_method", "status", "created_at",
+        "trade_method", "region", "status", "created_at",
     ]
+
+
+def test_clear_seeded_categories_deletes_init_db_seed():
+    cursor = FakeCursor()
+    mig.clear_seeded_categories(cursor)
+    assert cursor.calls == [("DELETE FROM category", ())]
 
 
 def test_migrate_table_builds_insert_with_row_values():

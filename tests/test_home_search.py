@@ -78,6 +78,39 @@ def test_combined_filter(app, client):
     assert "笔记本" not in data
 
 
+def create_item_with_region(client, token, name, category, region):
+    resp = client.post("/api/items", json={
+        "name": name,
+        "category": category,
+        "trade_method": "自提",
+        "region": region,
+        "images": [],
+    }, headers=auth_header(token))
+    assert resp.status_code == 201
+    return resp.get_json()["id"]
+
+
+def test_region_filter(app, client):
+    token = register_user(client)
+    add_category(app, "数码")
+    create_item_with_region(client, token, "相机", "数码", "北京")
+    create_item_with_region(client, token, "手机", "数码", "上海")
+    resp = client.get("/?region=北京")
+    assert resp.status_code == 200
+    data = resp.data.decode()
+    assert "相机" in data
+    assert "手机" not in data
+
+
+def test_default_other_category_exists(app, client):
+    with app.app_context():
+        from app.db import get_db
+        row = get_db().execute(
+            "SELECT id FROM Category WHERE name = ?", ("其他",)
+        ).fetchone()
+        assert row is not None
+
+
 def test_no_results(app, client):
     setup_items(app, client)
     resp = client.get("/?q=不存在的词")

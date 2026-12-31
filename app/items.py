@@ -117,10 +117,11 @@ def insert_new_item(data, seller_id):
     item_id = insert_returning_id(
         conn,
         "INSERT INTO Item (seller_id, category_id, name, description,"
-        " trade_method, status)"
-        " VALUES (?, ?, ?, ?, ?, '正常')",
+        " trade_method, region, status)"
+        " VALUES (?, ?, ?, ?, ?, ?, '正常')",
         (seller_id, category_row["id"], data["name"],
-         data.get("description"), data["trade_method"]),
+         data.get("description"), data["trade_method"],
+         data.get("region")),
     )
     for image_url in data.get("images", []):
         conn.execute(
@@ -146,6 +147,12 @@ def create_item():
     description = data.get("description")
     if description is not None and not isinstance(description, str):
         raise APIError(400, "description must be a string")
+    region = data.get("region")
+    if region is not None:
+        if not isinstance(region, str):
+            raise APIError(400, "region must be a string")
+        region = region.strip() or None
+        data["region"] = region
     images = data.get("images", [])
     if not isinstance(images, list):
         raise APIError(400, "images must be a list")
@@ -192,7 +199,7 @@ def serialize_items(conn, rows):
 
 
 def query_items(conn, category=None, keyword=None,
-                page=1, per_page=20):
+                region=None, page=1, per_page=20):
     clauses = ["status = '正常'"]
     params = []
     if category is not None:
@@ -200,6 +207,9 @@ def query_items(conn, category=None, keyword=None,
             "category_id = (SELECT id FROM Category WHERE name = ?)"
         )
         params.append(category)
+    if region is not None:
+        clauses.append("region = ?")
+        params.append(region)
     if keyword is not None:
         pattern = "%%%s%%" % keyword
         clauses.append("(name LIKE ? OR description LIKE ?)")
@@ -243,9 +253,12 @@ def list_items():
     per_page = parse_int_arg(args, "per_page", 20, maximum=100)
     category = args.get("category")
     keyword = args.get("q")
+    region = args.get("region")
+    if region is not None:
+        region = region.strip() or None
     conn = get_db()
     data, total = query_items(
-        conn, category=category, keyword=keyword,
+        conn, category=category, keyword=keyword, region=region,
         page=page, per_page=per_page,
     )
     return jsonify({
@@ -269,7 +282,8 @@ def get_item(item_id):
 
 
 def update_item_fields(conn, item_id, data, user_id):
-    allowed = ("name", "category", "description", "trade_method")
+    allowed = ("name", "category", "description", "trade_method",
+               "region")
     if not any(field in data for field in allowed):
         raise APIError(400, "No updatable fields provided")
     row = conn.execute(
@@ -300,6 +314,11 @@ def update_item_fields(conn, item_id, data, user_id):
         if trade_method not in TRADE_METHODS:
             raise APIError(400, "Invalid trade_method")
         updates["trade_method"] = trade_method
+    if "region" in data:
+        region = data["region"]
+        if region is not None and not isinstance(region, str):
+            raise APIError(400, "region must be a string or null")
+        updates["region"] = (region.strip() or None) if region else None
     assignments = ", ".join(
         "%s = ?" % field for field in updates
     )
