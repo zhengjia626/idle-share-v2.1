@@ -37,14 +37,14 @@ CI（`.github/workflows/ci.yml`）跑 `test` 与 `postgres-e2e` 两个 job，
 | 协商线 | `app/requests.py`、`app/messages.py`、`app/notifications.py` | `test_requests.py`、`test_negotiation.py`、`test_notifications.py` |
 | 交易线 | `app/trade.py`、`app/reviews.py`、`app/me.py` | `test_trades.py`、`test_reviews.py`、`test_me.py` |
 | 页面线 | `app/web.py`、`templates/*` | `test_web*.py`、`test_list_page_access.py` |
-| 基础设施 | `app/db.py`、`app/config.py`、`scripts/*`、`.github/*` | `test_db_lifecycle.py`、`test_schema_init.py` |
+| 基础设施 | `app/db.py`、`app/config.py`、`app/basic_auth.py`、`app/errors.py`、`app/utils.py`、`app/__init__.py`、`scripts/*`、`.github/*` | `test_db_lifecycle.py`、`test_schema_init.py` |
 
 合并顺序（冲突时按此顺序处理）：`app/db.py` / 迁移 → `app/<蓝图>.py` → `templates/` →
 `tests/` → `docs/`。
 
 **高危热点**
 
-- `app/web.py`（约 930 行，集中了所有页面路由）：同期只允许一名 agent 改动；
+- `app/web.py`（约 970 行，集中了所有页面路由）：同期只允许一名 agent 改动；
   建议新增页面时优先抽到新的蓝图文件，而不是继续往里加。
 - `app/db.py`（schema + 连接层）：需要改表结构时**串行合并**，由一名 agent 统一处理。
 - `templates/*`：同一模板文件同期只允许一名 agent 改动。

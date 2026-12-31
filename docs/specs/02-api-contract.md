@@ -38,16 +38,16 @@
 
 - **方法**：POST
 - **路径**：`/api/items`
-- **请求参数/请求体**：JSON body，`name`（字符串，必填）、`category`（字符串，必填）、`description`（字符串，可选）、`trade_method`（字符串，必填，枚举：自提 / 邮寄 / 线下交换）、`images`（数组，可选，每项为 `{ "url": "string" }`，单张图片≤5MB，仅支持 jpg/png）。
-- **成功响应**：`201 Created`，JSON：创建的物品对象 `{ "id": 1, "name": "...", "status": "正常" }`。
-- **错误码**：400（参数无效）、401（未登录）、422（图片超过5MB或非 jpg/png）。
+- **请求参数/请求体**：JSON body，`name`（字符串，必填）、`category`（字符串，必填）、`description`（字符串，可选）、`trade_method`（字符串，必填，枚举：自提 / 邮寄 / 线下交换）、**`province`（字符串，必填，省级行政区划名称）、**`city`（字符串，必填，地级市名称）、**`district`（字符串，必填，区县级名称）、**`street`（字符串，可选，街道/乡镇名称）、**`images`（数组，可选，每项为 `{ "url": "string" }`，单张图片≤5MB，仅支持 jpg/png）。
+- **成功响应**：`201 Created`，JSON：创建的物品对象 `{ "id": 1, "name": "...", "status": "正常", "province": "...", "city": "...", "district": "...", "street": "..." }`。
+- **错误码**：400（参数无效；province/city/district 缺失）、401（未登录）、422（图片超过5MB或非 jpg/png）。
 
 ### E2: GET /api/items（FR-02 列表浏览、FR-05 关键词搜索）
 
 - **方法**：GET
 - **路径**：`/api/items`
-- **请求参数**：查询参数 `page`（默认 1）、`per_page`（默认 20）、`category`（可选，筛选分类）、`q`（可选，关键词搜索，匹配名称或描述）。
-- **成功响应**：`200 OK`，JSON：`{ "data": [物品对象], "page": 1, "per_page": 20, "total": 0 }`。
+- **请求参数**：查询参数 `page`（默认 1）、`per_page`（默认 20）、`category`（可选，筛选分类）、`q`（可选，关键词搜索，匹配名称或描述）、**`province`（可选，省级筛选）、`city`（可选，地级市筛选）、`district`（可选，区县级筛选）、`street`（可选，街道级筛选）**；四级参数逐级 AND 过滤，均可空。
+- **成功响应**：`200 OK`，JSON：`{ "data": [物品对象], "page": 1, "per_page": 20, "total": 0 }`。物品对象新增 `province`、`city`、`district`、`street` 字段（可能为 null）。
 - **错误码**：400（无效分页参数）。
 
 ### E3: GET /api/items/{id}（FR-03 详情查看）
@@ -62,9 +62,9 @@
 
 - **方法**：PATCH
 - **路径**：`/api/items/{id}`
-- **请求参数/请求体**：JSON body，可更新 `name`、`category`、`description`、`trade_method`。
+- **请求参数/请求体**：JSON body，可更新 `name`、`category`、`description`、`trade_method`、**`province`、`city`、`district`、`street`**（省/市/区县如提供则必填，街道可选）。
 - **权限**：仅物品发布者。
-- **成功响应**：`200 OK`，JSON：更新后的物品对象。
+- **成功响应**：`200 OK`，JSON：更新后的物品对象（含结构化地区字段）。
 - **错误码**：400（参数无效）、401（未登录）、403（非物品发布者）、404（物品不存在或已下架）。
 
 ### E5: POST /api/items/{id}/archive（FR-04 下架）
@@ -285,13 +285,13 @@
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/` | 首页物品列表（名称/分类/发布时间，关键词/分类筛选，分页：默认每页 20，支持 `page`/`per_page` 参数） |
-| GET | `/items/<int:item_id>` | 物品详情（名称/描述/分类/图片/期望成交方式/发布时间；不存在或已下架/已删除返回 404） |
-| GET | `/items/new` | 发布表单页 |
-| POST | `/items/new` | 提交新物品，成功重定向到 `/items/<id>` |
+| GET | `/` | 首页物品列表（名称/分类/发布时间，**行政区划四级联动筛选**（省/市/区县/街道），关键词/分类筛选，分页：默认每页 20，支持 `page`/`per_page` 参数） |
+| GET | `/items/<int:item_id>` | 物品详情（名称/描述/分类/图片/期望成交方式/发布时间，**行政区划路径（省/市/区县/街道）或旧 region 文本回显**；不存在或已下架/已删除返回 404） |
+| GET | `/items/new` | 发布表单页（**地区必选：省/市/区县三级必填，街道可选，含「不限」兜底**） |
+| POST | `/items/new` | 提交新物品（**需携带 province/city/district/street**，校验前三者非空），成功重定向到 `/items/<id>` |
 | GET | `/items/mine` | 我的物品列表（仅当前用户发布的物品，含编辑/下架/删除入口） |
-| GET | `/items/<int:item_id>/edit` | 编辑表单页（仅所有者且物品状态为正常） |
-| POST | `/items/<int:item_id>/edit` | 更新已所有者的物品字段（name/category/trade_method/description），成功重定向到 `/items/<id>` |
+| GET | `/items/<int:item_id>/edit` | 编辑表单页（仅所有者且物品状态为正常，**含四级地区联动下拉**） |
+| POST | `/items/<int:item_id>/edit` | 更新已所有者的物品字段（**name/category/trade_method/description/province/city/district/street**，省/市/区县如提供则必填），成功重定向到 `/items/<id>` |
 | POST | `/items/<int:item_id>/archive` | 下架已所有者的物品，重定向到 `/items/mine` |
 | POST | `/items/<int:item_id>/delete` | 删除已所有者的物品，重定向到 `/items/mine` |
 | POST | `/items/<int:item_id>/request` | 针对该物品发起请求（需合法 request_type/trade_method；失败时回退到物品详情页并显示错误信息） |
