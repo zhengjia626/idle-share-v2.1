@@ -23,25 +23,22 @@
         </select>
       </label>
     </div>
-    <label class="req">地区 <span class="hint">省、市、区县必选；街道可选</span></label>
+    <label>地区 <span class="hint">四级均可留空表示「不限」；选了上级才能选下级</span></label>
     <div class="region-row">
-      <select name="province" id="pub-province" required>
-        <option value="">请选择省份</option>
-        {% for p in provinces %}
-          <option value="{{ p }}">{{ p }}</option>
-        {% endfor %}
+      <select name="province" id="pub-province">
+        <option value="">不限</option>
       </select>
-      <select name="city" id="pub-city" required>
-        <option value="">请选择城市</option>
+      <select name="city" id="pub-city">
+        <option value="">不限</option>
       </select>
-      <select name="district" id="pub-district" required>
-        <option value="">请选择区县</option>
+      <select name="district" id="pub-district">
+        <option value="">不限</option>
       </select>
       <select name="street" id="pub-street">
-        <option value="">街道（可选）</option>
+        <option value="">不限</option>
       </select>
     </div>
-    <div class="form-msg" id="pub-msg"></div>
+    <p class="form-msg" id="pub-msg"></p>
     <label>描述
       <textarea name="description"></textarea>
     </label>
@@ -50,89 +47,30 @@
   <p class="form-footer"><a href="/items/mine">返回我的物品</a></p>
 </div>
 
+<script src="{{ url_for('static', filename='admin-divisions.js') }}"></script>
 <script>
-// Admin division cascading dropdowns for publish page
-const adminDivisionsPub = {{ admin_divisions|tojson if admin_divisions is defined else '{}' }};
-const pubProv = document.getElementById('pub-province');
-const pubCity = document.getElementById('pub-city');
-const pubDist = document.getElementById('pub-district');
-const pubStreet = document.getElementById('pub-street');
-const pubMsg = document.getElementById('pub-msg');
-
-function setOptions(sel, items, placeholder) {
-    const cur = sel.value;
-    sel.innerHTML = '';
-    const first = document.createElement('option');
-    first.value = ''; first.textContent = placeholder;
-    sel.appendChild(first);
-    items.forEach(v => {
-        const o = document.createElement('option');
-        o.value = v; o.textContent = v;
-        if (v === cur) o.selected = true;
-        sel.appendChild(o);
-    });
-}
-
-function resetBelow(sel) {
-    const all = [pubCity, pubDist, pubStreet];
-    const idx = all.indexOf(sel);
-    if (idx >= 0) {
-        for (let i = idx; i < all.length; i++) {
-            setOptions(all[i], [], ['请选择城市', '请选择区县', '街道（可选）'][i]);
+  (function () {
+    var msg = document.getElementById('pub-msg');
+    AdminDivisions.initRegionCascade({
+      province: document.getElementById('pub-province'),
+      city: document.getElementById('pub-city'),
+      district: document.getElementById('pub-district'),
+      street: document.getElementById('pub-street'),
+      values: {},
+      onChange: function (values, error) {
+        if (error) {
+          msg.className = 'form-msg err';
+          msg.textContent = error.message;
+          return;
         }
-    }
-}
-
-pubProv?.addEventListener('change', () => {
-    const prov = pubProv.value;
-    if (prov && adminDivisionsPub[prov]) {
-        const cities = Object.keys(adminDivisionsPub[prov]);
-        setOptions(pubCity, cities, '请选择城市');
-    } else {
-        setOptions(pubCity, [], '请选择城市');
-    }
-    resetBelow(pubCity);
-    validatePub();
-});
-
-pubCity?.addEventListener('change', () => {
-    const prov = pubProv.value;
-    const city = pubCity.value;
-    if (prov && city && adminDivisionsPub[prov] && adminDivisionsPub[prov][city]) {
-        const districts = Object.keys(adminDivisionsPub[prov][city]);
-        setOptions(pubDist, districts, '请选择区县');
-    } else {
-        setOptions(pubDist, [], '请选择区县');
-    }
-    resetBelow(pubDist);
-    validatePub();
-});
-
-pubDist?.addEventListener('change', () => {
-    const prov = pubProv.value;
-    const city = pubCity.value;
-    const dist = pubDist.value;
-    if (prov && city && dist && adminDivisionsPub[prov] && adminDivisionsPub[prov][city] && adminDivisionsPub[prov][city][dist]) {
-        const streets = adminDivisionsPub[prov][city][dist];
-        setOptions(pubStreet, streets, '街道（可选）');
-    } else {
-        setOptions(pubStreet, [], '街道（可选）');
-    }
-    validatePub();
-});
-
-function validatePub() {
-    const p = pubProv.value;
-    const c = pubCity.value;
-    const d = pubDist.value;
-    const s = pubStreet.value;
-    if (!p || !c || !d) {
-        pubMsg.className = 'form-msg err';
-        pubMsg.textContent = '请完整选择 省 / 市 / 区县（街道可选）';
-    } else {
-        pubMsg.className = 'form-msg ok';
-        pubMsg.textContent = '地区已通过校验：' + [p, c, d, s].filter(Boolean).join(' · ');
-    }
-}
+        var parts = [values.province, values.city, values.district, values.street]
+          .filter(Boolean);
+        msg.className = 'form-msg ok';
+        msg.textContent = parts.length
+          ? '已选地区：' + parts.join(' · ')
+          : '未选择地区（不限）';
+      }
+    });
+  }());
 </script>
 {% endblock %}

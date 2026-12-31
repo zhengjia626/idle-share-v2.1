@@ -71,7 +71,7 @@
 - `idx_item_district`：`CREATE INDEX idx_item_district ON Item(district);`
 - `idx_item_street`：`CREATE INDEX idx_item_street ON Item(street);`
 
-> **备注**：`province`/`city`/`district`/`street` 为 Issue #30 引入的标准行政区划结构化字段，发布物品时省/市/区县必填（允许「不限」对应 NULL），街道可选。旧 `region` 字段保留兼容存量数据，不再参与筛选与写入，详情页若无结构化字段则降级回显该文本。
+> **备注**：`province`/`city`/`district`/`street` 为 Issue #30 引入的标准行政区划结构化字段（设计见 `docs/adr/30-region-division-filter.md`）。**四级均可为 NULL**，全部为空表示「不限」；非空时必须逐级真实匹配（市属于所选省、区县属于所选市、街道属于所选区县），且填了下级必须填上级，由 `app/regions.py` 在服务端校验。旧 `region` 字段保留兼容存量数据，**不再写入、不再参与筛选**，详情页若无结构化字段则降级回显该文本。
 
 ### 2.4 ItemImage
 
