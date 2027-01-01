@@ -74,6 +74,13 @@ def test_init_db_postgres_with_fake_connection(monkeypatch):
         for s in schema_statements
     )
     alter_statements = [s for s in fake.log if "ALTER TABLE" in s]
-    assert len(alter_statements) == 3
+    # User 的 display_name/bio、Item 的 region 与四级行政区划列
+    assert len(alter_statements) == 7
     for statement in alter_statements:
         assert "ADD COLUMN IF NOT EXISTS" in statement
+    joined = "\n".join(alter_statements)
+    for column in ("province", "city", "district", "street"):
+        assert (
+            "ALTER TABLE Item ADD COLUMN IF NOT EXISTS %s VARCHAR(64)"
+            % column
+        ) in joined
