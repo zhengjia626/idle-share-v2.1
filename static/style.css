@@ -597,3 +597,33 @@ tr.unread td { background: #fef3c7; }
   padding: 0.6rem 1.5rem;
   font-size: 1rem;
 }
+
+/* 行政区划四级联动下拉 */
+.region-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.region-row select {
+  flex: 1;
+  min-width: 120px;
+}
+.hint {
+  font-weight: 400;
+  color: #6b7280;
+  font-size: 0.85rem;
+  margin-left: 0.4rem;
+}
+.form-msg {
+  font-size: 0.85rem;
+  margin: 0 0 0.75rem;
+  min-height: 1.2em;
+}
+.form-msg.ok { color: #166534; }
+.form-msg.err { color: #dc2626; }
+
+@media (max-width: 640px) {
+  .region-row { flex-direction: column; }
+  .region-row select { width: 100%; max-width: none; }
+}

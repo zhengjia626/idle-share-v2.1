@@ -289,31 +289,30 @@ def build_pagination(args, total, per_page, page):
     }
 
 
+def _blank_to_none(raw):
+    """Treat a missing or whitespace-only query/form value as None."""
+    if raw is None:
+        return None
+    return raw.strip() or None
+
+
 @web_bp.route("/", methods=["GET"])
 def index():
     conn = get_db()
-    q = request.args.get("q")
-    if q is not None:
-        q = q.strip()
-        if q == "":
-            q = None
-    category = request.args.get("category")
-    if category is not None:
-        category = category.strip()
-        if category == "":
-            category = None
-    region = request.args.get("region")
-    if region is not None:
-        region = region.strip()
-        if region == "":
-            region = None
+    q = _blank_to_none(request.args.get("q"))
+    category = _blank_to_none(request.args.get("category"))
+    province = _blank_to_none(request.args.get("province"))
+    city = _blank_to_none(request.args.get("city"))
+    district = _blank_to_none(request.args.get("district"))
+    street = _blank_to_none(request.args.get("street"))
     try:
         page = parse_int_arg(request.args, "page", 1, minimum=1)
         per_page = parse_int_arg(request.args, "per_page", 20, maximum=100)
     except APIError:
         abort(400)
     data, total = query_items(
-        conn, category=category, keyword=q, region=region,
+        conn, category=category, keyword=q,
+        province=province, city=city, district=district, street=street,
         page=page, per_page=per_page
     )
     items = []
@@ -324,19 +323,15 @@ def index():
         "SELECT name FROM Category ORDER BY name"
     ).fetchall()
     categories = [row["name"] for row in cat_rows]
-    region_rows = conn.execute(
-        "SELECT DISTINCT region FROM Item"
-        " WHERE status = '正常' AND region IS NOT NULL AND region != ''"
-        " ORDER BY region"
-    ).fetchall()
-    regions = [row["region"] for row in region_rows]
     pagination = build_pagination(request.args, total, per_page, page)
     return render_template(
         "index.html",
         items=items,
         categories=categories,
-        regions=regions,
-        region=region or "",
+        province=province or "",
+        city=city or "",
+        district=district or "",
+        street=street or "",
         q=q or "",
         category=category or "",
         page=page,
@@ -404,6 +399,7 @@ def new_item_page():
         "SELECT name FROM Category ORDER BY id"
     ).fetchall()
     categories = [row["name"] for row in rows]
+    # 行政区划下拉由前端按需 fetch static/admin-divisions/，不再内联
     return render_template("item_new.html", categories=categories)
 
 
@@ -413,7 +409,10 @@ def create_item_page():
         "name": request.form.get("name", ""),
         "category": request.form.get("category", ""),
         "trade_method": request.form.get("trade_method", ""),
-        "region": request.form.get("region", "").strip() or None,
+        "province": _blank_to_none(request.form.get("province")),
+        "city": _blank_to_none(request.form.get("city")),
+        "district": _blank_to_none(request.form.get("district")),
+        "street": _blank_to_none(request.form.get("street")),
     }
     description = request.form.get("description")
     if description:
@@ -422,6 +421,7 @@ def create_item_page():
         raise APIError(400, "Missing required field 'name'")
     if data["trade_method"] not in TRADE_METHODS:
         raise APIError(400, "Invalid trade_method")
+    # 地区四级均可留空（不限）；层级一致性由 insert_new_item 校验
     item = insert_new_item(data, current_user_id())
     return redirect("/items/%d" % item["id"])
 
@@ -468,7 +468,10 @@ def edit_item_page(item_id):
             "SELECT name FROM Category ORDER BY id"
         ).fetchall()
     ]
-    return render_template("item_edit.html", item=data, categories=categories)
+    # 行政区划下拉由前端按需 fetch static/admin-divisions/，不再内联
+    return render_template(
+        "item_edit.html", item=data, categories=categories
+    )
 
 
 @web_bp.route("/items/<int:item_id>/edit", methods=["POST"])
@@ -482,7 +485,10 @@ def update_item_page(item_id):
             "name": request.form.get("name", ""),
             "category": request.form.get("category", ""),
             "trade_method": request.form.get("trade_method", ""),
-            "region": request.form.get("region", "").strip() or None,
+            "province": _blank_to_none(request.form.get("province")),
+            "city": _blank_to_none(request.form.get("city")),
+            "district": _blank_to_none(request.form.get("district")),
+            "street": _blank_to_none(request.form.get("street")),
         }
         description = request.form.get("description")
         if description:
@@ -491,6 +497,7 @@ def update_item_page(item_id):
             raise APIError(400, "Missing required field 'name'")
         if data["trade_method"] not in TRADE_METHODS:
             raise APIError(400, "Invalid trade_method")
+        # 地区四级均可留空（不限）；层级一致性由 update_item_fields 校验
         conn = get_db()
         update_item_fields(conn, item_id, data, user_id)
     except APIError as e:

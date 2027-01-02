@@ -6,6 +6,7 @@ from flask import Blueprint, current_app, g, jsonify, request
 from .auth import token_required
 from .db import get_db, insert_returning_id
 from .errors import APIError
+from .regions import REGION_FIELDS, region_fields_from
 from .utils import json_body, parse_int_arg, require_str, row_to_dict
 
 item_bp = Blueprint("items", __name__, url_prefix="/api/items")
@@ -34,6 +35,9 @@ def serialize_item(conn, item):
             (item["id"],),
         )
     ]
+    # Include admin division fields (may be null for legacy items)
+    for field in ("province", "city", "district", "street", "region"):
+        data[field] = item[field]
     return data
 
 
@@ -114,14 +118,16 @@ def insert_new_item(data, seller_id):
     ).fetchone()
     if category_row is None:
         raise APIError(400, "Category not found")
+    region = region_fields_from(data)
     item_id = insert_returning_id(
         conn,
         "INSERT INTO Item (seller_id, category_id, name, description,"
-        " trade_method, region, status)"
-        " VALUES (?, ?, ?, ?, ?, ?, '正常')",
+        " trade_method, province, city, district, street, status)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '正常')",
         (seller_id, category_row["id"], data["name"],
          data.get("description"), data["trade_method"],
-         data.get("region")),
+         region["province"], region["city"],
+         region["district"], region["street"]),
     )
     for image_url in data.get("images", []):
         conn.execute(
@@ -144,15 +150,10 @@ def create_item():
     trade_method = require_str(data, "trade_method")
     if trade_method not in TRADE_METHODS:
         raise APIError(400, "Invalid trade_method")
+    # 行政区划四级均可留空（表示「不限」），层级一致性由 insert_new_item 校验
     description = data.get("description")
     if description is not None and not isinstance(description, str):
         raise APIError(400, "description must be a string")
-    region = data.get("region")
-    if region is not None:
-        if not isinstance(region, str):
-            raise APIError(400, "region must be a string")
-        region = region.strip() or None
-        data["region"] = region
     images = data.get("images", [])
     if not isinstance(images, list):
         raise APIError(400, "images must be a list")
@@ -194,12 +195,22 @@ def serialize_items(conn, rows):
         if row["category_id"] in cat_names:
             entry["category"] = cat_names[row["category_id"]]
         entry["images"] = images_by_item.get(row["id"], [])
+        # Include admin division fields (may be null for legacy items)
+        for field in ("province", "city", "district", "street", "region"):
+            entry[field] = row[field]
         result.append(entry)
     return result
 
 
 def query_items(conn, category=None, keyword=None,
-                region=None, page=1, per_page=20):
+                province=None, city=None,
+                district=None, street=None,
+                page=1, per_page=20):
+    """List active items.
+
+    地区筛选只走结构化行政区划字段；旧自由文本 ``region`` 仅用于详情页
+    回显，不再参与筛选（ADR-30 D3）。
+    """
     clauses = ["status = '正常'"]
     params = []
     if category is not None:
@@ -207,9 +218,18 @@ def query_items(conn, category=None, keyword=None,
             "category_id = (SELECT id FROM Category WHERE name = ?)"
         )
         params.append(category)
-    if region is not None:
-        clauses.append("region = ?")
-        params.append(region)
+    if province is not None:
+        clauses.append("province = ?")
+        params.append(province)
+    if city is not None:
+        clauses.append("city = ?")
+        params.append(city)
+    if district is not None:
+        clauses.append("district = ?")
+        params.append(district)
+    if street is not None:
+        clauses.append("street = ?")
+        params.append(street)
     if keyword is not None:
         pattern = "%%%s%%" % keyword
         clauses.append("(name LIKE ? OR description LIKE ?)")
@@ -253,12 +273,22 @@ def list_items():
     per_page = parse_int_arg(args, "per_page", 20, maximum=100)
     category = args.get("category")
     keyword = args.get("q")
-    region = args.get("region")
-    if region is not None:
-        region = region.strip() or None
+    province = args.get("province")
+    if province is not None:
+        province = province.strip() or None
+    city = args.get("city")
+    if city is not None:
+        city = city.strip() or None
+    district = args.get("district")
+    if district is not None:
+        district = district.strip() or None
+    street = args.get("street")
+    if street is not None:
+        street = street.strip() or None
     conn = get_db()
     data, total = query_items(
-        conn, category=category, keyword=keyword, region=region,
+        conn, category=category, keyword=keyword,
+        province=province, city=city, district=district, street=street,
         page=page, per_page=per_page,
     )
     return jsonify({
@@ -283,7 +313,7 @@ def get_item(item_id):
 
 def update_item_fields(conn, item_id, data, user_id):
     allowed = ("name", "category", "description", "trade_method",
-               "region")
+               "province", "city", "district", "street")
     if not any(field in data for field in allowed):
         raise APIError(400, "No updatable fields provided")
     row = conn.execute(
@@ -314,11 +344,10 @@ def update_item_fields(conn, item_id, data, user_id):
         if trade_method not in TRADE_METHODS:
             raise APIError(400, "Invalid trade_method")
         updates["trade_method"] = trade_method
-    if "region" in data:
-        region = data["region"]
-        if region is not None and not isinstance(region, str):
-            raise APIError(400, "region must be a string or null")
-        updates["region"] = (region.strip() or None) if region else None
+    # 行政区划：部分更新时与现有值合并后整体校验，避免留下错配层级
+    if any(field in data for field in REGION_FIELDS):
+        existing = {field: row[field] for field in REGION_FIELDS}
+        updates.update(region_fields_from(data, existing))
     assignments = ", ".join(
         "%s = ?" % field for field in updates
     )

@@ -3,7 +3,7 @@
 <div class="form-card">
   <h1>发布闲置物品</h1>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  <form method="post" action="/items/new">
+  <form method="post" action="/items/new" id="item-form">
     <label>名称
       <input type="text" name="name" required autofocus>
     </label>
@@ -23,9 +23,22 @@
         </select>
       </label>
     </div>
-    <label>地区（可选）
-      <input type="text" name="region" placeholder="例如：北京 / 上海 / 杭州">
-    </label>
+    <label>地区 <span class="hint">四级均可留空表示「不限」；选了上级才能选下级</span></label>
+    <div class="region-row">
+      <select name="province" id="pub-province">
+        <option value="">不限</option>
+      </select>
+      <select name="city" id="pub-city">
+        <option value="">不限</option>
+      </select>
+      <select name="district" id="pub-district">
+        <option value="">不限</option>
+      </select>
+      <select name="street" id="pub-street">
+        <option value="">不限</option>
+      </select>
+    </div>
+    <p class="form-msg" id="pub-msg"></p>
     <label>描述
       <textarea name="description"></textarea>
     </label>
@@ -33,4 +46,31 @@
   </form>
   <p class="form-footer"><a href="/items/mine">返回我的物品</a></p>
 </div>
+
+<script src="{{ url_for('static', filename='admin-divisions.js') }}"></script>
+<script>
+  (function () {
+    var msg = document.getElementById('pub-msg');
+    AdminDivisions.initRegionCascade({
+      province: document.getElementById('pub-province'),
+      city: document.getElementById('pub-city'),
+      district: document.getElementById('pub-district'),
+      street: document.getElementById('pub-street'),
+      values: {},
+      onChange: function (values, error) {
+        if (error) {
+          msg.className = 'form-msg err';
+          msg.textContent = error.message;
+          return;
+        }
+        var parts = [values.province, values.city, values.district, values.street]
+          .filter(Boolean);
+        msg.className = 'form-msg ok';
+        msg.textContent = parts.length
+          ? '已选地区：' + parts.join(' · ')
+          : '未选择地区（不限）';
+      }
+    });
+  }());
+</script>
 {% endblock %}

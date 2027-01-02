@@ -55,10 +55,23 @@
 | name | VARCHAR(128) | NOT NULL |
 | description | TEXT | NULL |
 | trade_method | VARCHAR(32) | NOT NULL，枚举：自提 / 邮寄 / 线下交换 |
+| **province** | **VARCHAR(64)** | **NULL，省级行政区划名称（如「浙江省」）** |
+| **city** | **VARCHAR(64)** | **NULL，地级市名称（如「杭州市」）** |
+| **district** | **VARCHAR(64)** | **NULL，区县级名称（如「西湖区」）** |
+| **street** | **VARCHAR(64)** | **NULL，街道/乡镇名称（如「文新街道」）** |
+| **region** | **VARCHAR(64)** | **NULL，旧版自由文本地区（兼容存量，不再写入，仅回显）** |
 | status | VARCHAR(16) | NOT NULL，枚举：正常 / 已下架 / 已删除 |
 | created_at | TIMESTAMP | NOT NULL，默认当前时间 |
 
 外键：seller_id → User.id；category_id → Category.id。
+
+**索引建议（新增）：**
+- `idx_item_province`：`CREATE INDEX idx_item_province ON Item(province);`
+- `idx_item_city`：`CREATE INDEX idx_item_city ON Item(city);`
+- `idx_item_district`：`CREATE INDEX idx_item_district ON Item(district);`
+- `idx_item_street`：`CREATE INDEX idx_item_street ON Item(street);`
+
+> **备注**：`province`/`city`/`district`/`street` 为 Issue #30 引入的标准行政区划结构化字段（设计见 `docs/adr/30-region-division-filter.md`）。**四级均可为 NULL**，全部为空表示「不限」；非空时必须逐级真实匹配（市属于所选省、区县属于所选市、街道属于所选区县），且填了下级必须填上级，由 `app/regions.py` 在服务端校验。旧 `region` 字段保留兼容存量数据，**不再写入、不再参与筛选**，详情页若无结构化字段则降级回显该文本。
 
 ### 2.4 ItemImage
 

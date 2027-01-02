@@ -1,22 +1,28 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>闲置物品列表</h1>
-<form method="get" action="/" class="search-form">
+<form method="get" action="/" class="search-form" id="search-form">
   <input type="text" name="q" value="{{ q }}" placeholder="搜索名称或描述">
-  <select name="category">
+  <select name="category" id="filter-category">
     <option value="">全部分类</option>
     {% for c in categories %}
       <option value="{{ c }}"{% if c == category %} selected{% endif %}>{{ c }}</option>
     {% endfor %}
   </select>
-  <select name="region">
-    <option value="">全部地区</option>
-    {% for r in regions %}
-      <option value="{{ r }}"{% if r == region %} selected{% endif %}>{{ r }}</option>
-    {% endfor %}
+  <select name="province" id="filter-province">
+    <option value="">不限</option>
+  </select>
+  <select name="city" id="filter-city">
+    <option value="">不限</option>
+  </select>
+  <select name="district" id="filter-district">
+    <option value="">不限</option>
+  </select>
+  <select name="street" id="filter-street">
+    <option value="">不限</option>
   </select>
   <button type="submit">搜索</button>
-  {% if q or category %}
+  {% if q or category or province or city or district or street %}
     <a href="/" class="btn btn-ghost">清除筛选</a>
   {% endif %}
 </form>
@@ -45,7 +51,7 @@
 </div>
 {% else %}
 <div class="empty-state">
-  <p>{% if q or category %}暂无匹配物品{% else %}暂无物品，快来发布第一件吧{% endif %}</p>
+  <p>{% if q or category or province or city or district or street %}暂无匹配物品{% else %}暂无物品，快来发布第一件吧{% endif %}</p>
   {% if nav_user %}
     <a href="/items/new" class="btn">立即发布</a>
   {% endif %}
@@ -63,4 +69,21 @@
   {% endfor %}
 </nav>
 {% endif %}
+
+<script src="{{ url_for('static', filename='admin-divisions.js') }}"></script>
+<script>
+  // 行政区划四级联动：按需加载 static/admin-divisions/，选中值由服务端回填
+  AdminDivisions.initRegionCascade({
+    province: document.getElementById('filter-province'),
+    city: document.getElementById('filter-city'),
+    district: document.getElementById('filter-district'),
+    street: document.getElementById('filter-street'),
+    values: {
+      province: {{ province|tojson }},
+      city: {{ city|tojson }},
+      district: {{ district|tojson }},
+      street: {{ street|tojson }}
+    }
+  });
+</script>
 {% endblock %}

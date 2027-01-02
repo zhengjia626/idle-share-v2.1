@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS Item (
     description TEXT,
     trade_method VARCHAR(32) NOT NULL,
     region VARCHAR(64),
+    province VARCHAR(64),
+    city VARCHAR(64),
+    district VARCHAR(64),
+    street VARCHAR(64),
     status VARCHAR(16) NOT NULL DEFAULT '正常',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (seller_id) REFERENCES User(id),
@@ -147,6 +151,27 @@ def _ensure_item_region_column(connection):
         _add_column(connection, "Item", "region VARCHAR(64)")
 
 
+def _ensure_item_admin_division_columns(connection):
+    """Add Item province/city/district/street to older databases."""
+    rows = connection.execute("PRAGMA table_info(Item)").fetchall()
+    names = {row[1] for row in rows}
+    for col in ("province", "city", "district", "street"):
+        if col not in names:
+            _add_column(connection, "Item", f"{col} VARCHAR(64)")
+
+
+def _ensure_item_admin_division_indexes(connection):
+    """Create indexes for admin division columns (idempotent)."""
+    for col in ("province", "city", "district", "street"):
+        try:
+            connection.execute(
+                f"CREATE INDEX IF NOT EXISTS idx_item_{col} ON Item({col})"
+            )
+        except sqlite3.OperationalError:
+            # Index may already exist or column not yet added
+            pass
+
+
 def _ensure_default_category(connection):
     """Make sure the catch-all '其他' category exists (idempotent)."""
     connection.execute(
@@ -255,6 +280,10 @@ def _init_db_postgres(connection):
     connection.execute(
         "ALTER TABLE Item ADD COLUMN IF NOT EXISTS region VARCHAR(64)"
     )
+    for col in ("province", "city", "district", "street"):
+        connection.execute(
+            f'ALTER TABLE Item ADD COLUMN IF NOT EXISTS {col} VARCHAR(64)'
+        )
     connection.commit()
 
 
@@ -279,6 +308,8 @@ def init_db(connection):
         _ensure_user_profile_columns(connection)
         _ensure_request_offered_item_column(connection)
         _ensure_item_region_column(connection)
+        _ensure_item_admin_division_columns(connection)
+        _ensure_item_admin_division_indexes(connection)
         connection.commit()
     _ensure_default_category(connection)
     _normalize_item_image_urls(connection)

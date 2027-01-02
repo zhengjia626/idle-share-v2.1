@@ -249,8 +249,14 @@ def test_anonymous_personal_pages_redirect_and_public_pages_render(
     resp = client.post(
         "/api/items",
         json={
-            "name": "Desk", "category": "books",
-            "trade_method": "自提", "images": [],
+            "name": "Desk",
+            "category": "books",
+            "trade_method": "自提",
+            "images": [],
+            "province": "浙江省",
+            "city": "杭州市",
+            "district": "西湖区",
+            "street": "文新街道",
         },
         headers=auth_header(token),
     )
@@ -301,8 +307,14 @@ def test_trade_detail_non_participant_returns_403_html(
     item = client.post(
         "/api/items",
         json={
-            "name": "Desk", "category": "books",
-            "trade_method": "自提", "images": [],
+            "name": "Desk",
+            "category": "books",
+            "trade_method": "自提",
+            "images": [],
+            "province": "浙江省",
+            "city": "杭州市",
+            "district": "西湖区",
+            "street": "文新街道",
         },
         headers=auth_header(owner),
     ).get_json()

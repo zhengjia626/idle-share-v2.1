@@ -33,6 +33,10 @@ def create_items(client, token, count, category="数码"):
             "category": category,
             "trade_method": "自提",
             "images": [],
+            "province": "浙江省",
+            "city": "杭州市",
+            "district": "西湖区",
+            "street": "文新街道",
         }, headers=auth_header(token))
         assert resp.status_code == 201
 

@@ -18,9 +18,11 @@ PRIVATE_PAGES = [
 WRITE_ROUTES = [
     ("/items/new", {
         "name": "Lamp", "category": "books", "trade_method": "自提",
+        "province": "浙江省", "city": "杭州市", "district": "西湖区", "street": "文新街道",
     }),
     ("/items/1/edit", {
         "name": "X", "category": "books", "trade_method": "自提",
+        "province": "浙江省", "city": "杭州市", "district": "西湖区", "street": "文新街道",
     }),
     ("/items/1/archive", {}),
     ("/items/1/delete", {}),
@@ -74,6 +76,7 @@ def create_item(app, client):
         "category": "books",
         "trade_method": "自提",
         "images": [],
+        "province": "浙江省", "city": "杭州市", "district": "西湖区",
     }, headers=auth_header(token))
     assert resp.status_code == 201
     return resp.get_json()["id"]
