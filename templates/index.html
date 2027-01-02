@@ -11,15 +11,27 @@
   </select>
   <select name="province" id="filter-province">
     <option value="">不限</option>
+    {% for p in region_options.province %}
+      <option value="{{ p }}"{% if p == province %} selected{% endif %}>{{ p }}</option>
+    {% endfor %}
   </select>
   <select name="city" id="filter-city">
     <option value="">不限</option>
+    {% for c in region_options.city %}
+      <option value="{{ c }}"{% if c == city %} selected{% endif %}>{{ c }}</option>
+    {% endfor %}
   </select>
   <select name="district" id="filter-district">
     <option value="">不限</option>
+    {% for d in region_options.district %}
+      <option value="{{ d }}"{% if d == district %} selected{% endif %}>{{ d }}</option>
+    {% endfor %}
   </select>
   <select name="street" id="filter-street">
     <option value="">不限</option>
+    {% for s in region_options.street %}
+      <option value="{{ s }}"{% if s == street %} selected{% endif %}>{{ s }}</option>
+    {% endfor %}
   </select>
   <button type="submit">搜索</button>
   {% if q or category or province or city or district or street %}
@@ -73,6 +85,8 @@
 <script src="{{ url_for('static', filename='admin-divisions.js') }}"></script>
 <script>
   // 行政区划四级联动：按需加载 static/admin-divisions/，选中值由服务端回填
+  // 行政区划四级联动：选项由服务端按已选省/市/区县渲染，
+  // 前端 JS 仅负责选中省后按需加载下级（无 JS 时可用表单提交逐级收窄）
   AdminDivisions.initRegionCascade({
     province: document.getElementById('filter-province'),
     city: document.getElementById('filter-city'),
@@ -83,7 +97,8 @@
       city: {{ city|tojson }},
       district: {{ district|tojson }},
       street: {{ street|tojson }}
-    }
+    },
+    serverRendered: true,
   });
 </script>
 {% endblock %}
