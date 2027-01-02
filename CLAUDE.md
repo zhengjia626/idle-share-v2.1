@@ -59,18 +59,19 @@ Claude 独立完成全流程，无需派单或审批：
 1. **分支**：从 `main` 切 `feature/<scope>-<简述>`；禁止直推 `main`。
 2. **文档先行不变**：实现前先落盘 `docs/requirements/` 或 `docs/` 下的设计目录文档，PR 需引用对应章节。
 3. **文件所有权**：同一文件同一时间只允许一名 agent 改动；分工表与合并顺序见 `CONTRIBUTING.md` §4。
-   高危热点：`app/web.py`（页面路由集中，约 930 行）、`app/db.py`（schema）、`templates/*`。
+   高危热点：`app/web.py`（页面路由集中，约 970 行）、`app/db.py`（schema）、`templates/*`。
 4. **改表结构**：由一名 agent 串行处理 `app/db.py`，其余 agent 不得并行改动 schema。
-5. **本地隔离**：每人用独立数据库（`IDLE_SHARE_DB=/tmp/idle-share-$USER.db`），避免争用同一 SQLite 文件。
+5. **本地隔离**：每人用独立数据库（`IDLE_SHARE_DB=/tmp/idle-share-$USER.db`），避免争用同一 SQLite 文件。Windows 上 Python 不识别 Git Bash 的 `/tmp`，请改用相对路径或 Windows 路径（见 `docs/guides/18-local-demo-and-test-guide.md` §3.5）。
 6. **验收证据**：PR 必须贴 `pytest` / `flake8` / `smoke_e2e.py` 实际输出（模板见 `.github/PULL_REQUEST_TEMPLATE.md`）。
 7. **合并门禁**：`main` 分支保护要求 `test` 与 `postgres-e2e` 两个 CI job 通过。
-8. **推送**：受沙箱限制时 `~/.ssh` 私钥不可读，`git push` 会失败 → 需在有凭据的终端推送或先关闭沙箱；推送前仍需向用户确认。
+8. **推送**：本机 `origin` 为 HTTPS，凭据由 Git Credential Manager 管理；自动化会话弹不出授权窗口，`git push` 会挂住 → 需先由用户在交互式终端推送一次或执行 `git credential-manager github login`；推送前仍需向用户确认。详见 `CONTRIBUTING.md` §7。
 
 ## 4. 技术约定
 
 - 技术栈：由设计阶段确定并写入 `docs/` 下的设计目录（`docs/adr/`、`docs/specs/` 等），确定前不要假设。
 - Python 解释器：使用仓库内 `.venv/bin/python`（创建后固定绝对路径），禁止系统 `python3`（缺依赖、版本不一致）。当前要求 Python 3.12+（见 `docs/adr/00-tech-stack.md`）。
 - CI：`.github/workflows/ci.yml`（push / PR 触发，flake8 + pytest）。
+- 停止本项目进程时**按 PID 精确停止**（`netstat -ano | findstr :5001` → `taskkill //PID <pid> //F`）；**禁止** `taskkill //F //IM python.exe` 之类批量杀进程——会误杀本机其它以 Python 运行的守护进程（本项目曾因此误杀 `claude-router`，见 `docs/guides/19-claude-model-routing-guide.md` §7.1）。
 
 ## 5. 验收口径（每轮提交前自检）
 

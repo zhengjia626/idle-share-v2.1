@@ -132,11 +132,13 @@ textarea { width: 100%; min-height: 78px; resize: vertical; }
 <div class="proto-head">
   <div>
     <h1>Issue #30 原型 · 标准行政区划地区筛选</h1>
-    <p>静态原型（示例数据）· 仅供确认交互与信息结构，未改动站点代码</p>
+    <p>静态原型（示例数据）· 决策已定稿并实现，以
+      docs/requirements/12-region-division-filter.md 与
+      docs/adr/30-region-division-filter.md 为准</p>
   </div>
   <div class="proto-tabs">
     <button data-screen="home" class="active">① 首页 · 地区筛选</button>
-    <button data-screen="publish">② 发布物品 · 地区必选</button>
+    <button data-screen="publish">② 发布物品 · 地区可选</button>
     <button data-screen="notes">③ 实现说明</button>
   </div>
 </div>
@@ -171,7 +173,7 @@ textarea { width: 100%; min-height: 78px; resize: vertical; }
   <div class="item-grid" id="home-items"></div>
 </section>
 
-<!-- ============ ② 发布物品 · 地区必选 ============ -->
+<!-- ============ ② 发布物品 · 地区可选 ============ -->
 <section class="screen" id="screen-publish">
   <div class="nav-bar">
     <span class="nav-brand">Idle Share</span>
@@ -180,7 +182,7 @@ textarea { width: 100%; min-height: 78px; resize: vertical; }
     </div>
   </div>
 
-  <h2 class="screen-title">发布物品 · 地区必选 <small>省 / 市 / 区县必选，街道可选</small></h2>
+  <h2 class="screen-title">发布物品 · 地区可选 <small>四级均可留空表示「不限」</small></h2>
 
   <div class="form-card">
     <h2>发布闲置物品</h2>
@@ -206,7 +208,7 @@ textarea { width: 100%; min-height: 78px; resize: vertical; }
     </div>
 
     <div class="field">
-      <label class="req">地区 <span class="hint">省、市、区县必选；街道可选</span></label>
+      <label>地区 <span class="hint">四级均可留空表示「不限」；选了上级才能选下级</span></label>
       <div class="region-row">
         <select id="pub-province" data-region-level="province"></select>
         <select id="pub-city" data-region-level="city"></select>
@@ -229,28 +231,34 @@ textarea { width: 100%; min-height: 78px; resize: vertical; }
 <!-- ============ ③ 实现说明 ============ -->
 <section class="screen" id="screen-notes">
   <div class="notes">
-    <h2>实现说明（待确认后进入开发）</h2>
+    <h2>实现说明（已定稿并实现）</h2>
 
     <h3>原型覆盖的点</h3>
     <ul>
       <li>首页：地区筛选按「省 → 市 → 区县 → 街道」四级联动，逐级可空（不选即不限）；选中后筛选结果即时收窄。</li>
-      <li>发布物品页：地区必选，省 / 市 / 区县为必填，街道可选；未选齐三级时提交被拦截并提示。</li>
+      <li>发布 / 编辑物品页：四级均可留空表示「不限」；选了上级才会出现下级选项，切换上级会重置下级。</li>
       <li>物品卡片展示地区路径（如「浙江省 · 杭州市 · 西湖区」）。</li>
     </ul>
 
-    <h3>待确认问题</h3>
+    <h3>已确认决策（Q1–Q4）</h3>
     <ul>
-      <li><b>数据来源与范围</b>：计划采用标准行政区划数据（如民政部 / 国家统计局区划代码的静态 JSON）；是否需要覆盖到街道 / 乡镇级全量数据（数据量较大，约 4 万条街道）。</li>
-      <li><b>首页筛选深度</b>：首页是否要求能筛到街道级？还是只到区县级即可（街道级仅用于发布页填写）。</li>
-      <li><b>存量数据兼容</b>：R-002 引入的自由文本 <code>region</code> 字段已有数据（如「北京」「杭州」），如何与新行政区划兼容——是否做一次映射 / 保留旧值不变。</li>
-      <li><b>是否允许「其他 / 不确定」</b>：如不允许，发布时必须选到区县级。</li>
+      <li><b>Q1 数据范围</b>：全量含街道——采用 modood/Administrative-divisions-of-China 的 <code>dist/pcas-code.json</code>（WTFPL），31 省 / 342 市 / 2978 区县 / 41352 街道，按省拆分到 <code>static/admin-divisions/</code>。</li>
+      <li><b>Q2 首页筛选深度</b>：支持到街道级，API 参数 <code>province</code> / <code>city</code> / <code>district</code> / <code>street</code> 逐级 AND 过滤。</li>
+      <li><b>Q3 存量兼容</b>：旧自由文本 <code>region</code> 保留但不再写入、不再参与筛选，仅详情页回显。</li>
+      <li><b>Q4 是否允许「不限」</b>：允许——四级均可留空（NULL），服务端不强制必填。</li>
     </ul>
 
-    <h3>实现落点的初步判断</h3>
+    <h3>实现落点</h3>
     <ul>
-      <li>数据模型：<code>Item</code> 增加省 / 市 / 区县 / 街道 字段（或一个结构化 JSON），需先更新 <code>docs/specs/01-data-model.md</code> 与 <code>app/db.py</code>（串行改表）。</li>
-      <li>接口：<code>GET /api/items</code> 与首页 <code>/</code> 增加行政区划筛选参数；发布/编辑校验三级必填。</li>
-      <li>前端：<code>templates/index.html</code>、<code>item_new.html</code>、<code>item_edit.html</code> 增加联动下拉；<code>static/</code> 放一份行政区划 JSON。</li>
+      <li>数据模型：<code>Item</code> 增加 <code>province</code> / <code>city</code> / <code>district</code> / <code>street</code>（均可空）+ 四个索引，见 <code>app/db.py</code>。</li>
+      <li>校验：<code>app/regions.py</code> 服务端强校验——下级必须属于上级、填下级必须填上级、未知地区一律 400；编辑为部分更新，合并现有值后整体校验。</li>
+      <li>接口：<code>GET /api/items</code> 与首页 <code>/</code> 支持四级筛选参数；旧 <code>region</code> 参数废弃并忽略。</li>
+      <li>前端：<code>static/admin-divisions.js</code> 按需 fetch（<code>index.json</code> + 每省文件），页面不再内联全量数据。</li>
+    </ul>
+
+    <h3>已知限制</h3>
+    <ul>
+      <li>地区下拉依赖前端 JS 加载静态数据；无 JS 时下拉为空，仍可提交（表示不限）。</li>
     </ul>
   </div>
 </section>
@@ -311,36 +319,37 @@ function setOptions(sel, items, placeholder) {
   });
 }
 
-function initRegionGroup(prefix) {
+function initRegionGroup(prefix, labels, onChange) {
   const p = document.getElementById(prefix + "-province");
   const c = document.getElementById(prefix + "-city");
   const d = document.getElementById(prefix + "-district");
   const s = document.getElementById(prefix + "-street");
+  const notify = () => { if (onChange) onChange(); };
 
-  setOptions(p, Object.keys(ADMIN), "全部省份");
-  setOptions(c, [], "全部城市");
-  setOptions(d, [], "全部区县");
-  setOptions(s, [], "全部街道");
+  setOptions(p, Object.keys(ADMIN), labels[0]);
+  setOptions(c, [], labels[1]);
+  setOptions(d, [], labels[2]);
+  setOptions(s, [], labels[3]);
 
   p.addEventListener("change", () => {
-    setOptions(c, p.value ? Object.keys(ADMIN[p.value] || {}) : [], "全部城市");
-    setOptions(d, [], "全部区县");
-    setOptions(s, [], "全部街道");
-    if (prefix === "home") renderHome();
+    setOptions(c, p.value ? Object.keys(ADMIN[p.value] || {}) : [], labels[1]);
+    setOptions(d, [], labels[2]);
+    setOptions(s, [], labels[3]);
+    notify();
   });
   c.addEventListener("change", () => {
     const cities = ADMIN[p.value] || {};
-    setOptions(d, c.value ? Object.keys(cities[c.value] || {}) : [], "全部区县");
-    setOptions(s, [], "全部街道");
-    if (prefix === "home") renderHome();
+    setOptions(d, c.value ? Object.keys(cities[c.value] || {}) : [], labels[2]);
+    setOptions(s, [], labels[3]);
+    notify();
   });
   d.addEventListener("change", () => {
     const cities = ADMIN[p.value] || {};
     const districts = cities[c.value] || {};
-    setOptions(s, d.value ? (districts[d.value] || []) : [], "全部街道");
-    if (prefix === "home") renderHome();
+    setOptions(s, d.value ? (districts[d.value] || []) : [], labels[3]);
+    notify();
   });
-  s.addEventListener("change", () => { if (prefix === "home") renderHome(); });
+  s.addEventListener("change", notify);
 }
 
 /* —— 首页示例物品 —— */
@@ -385,26 +394,27 @@ function renderHome() {
   }).join("") : '<p class="item-meta" style="grid-column:1/-1">暂无匹配物品</p>';
 }
 
-/* —— 发布页校验 —— */
-function validatePublish() {
+/* —— 发布页：四级均可留空（不限），仅回显当前选择 ——
+   层级一致性（填下级必须填上级、下级必须属于上级）由服务端 app/regions.py 校验。 */
+function showPubSummary() {
   const p = document.getElementById("pub-province").value;
   const c = document.getElementById("pub-city").value;
   const d = document.getElementById("pub-district").value;
   const s = document.getElementById("pub-street").value;
   const msg = document.getElementById("pub-msg");
+  const parts = [p, c, d, s].filter(Boolean);
 
-  if (!p || !c || !d) {
-    msg.className = "form-msg err";
-    msg.textContent = "请完整选择 省 / 市 / 区县（街道可选）";
-    return;
-  }
   msg.className = "form-msg ok";
-  msg.textContent = "地区已通过校验：" + [p, c, d, s].filter(Boolean).join(" · ");
+  msg.textContent = parts.length
+    ? "已选地区：" + parts.join(" · ")
+    : "未选择地区（不限）";
 }
 
 /* —— 初始化 —— */
-initRegionGroup("home");
-initRegionGroup("pub");
+const HOME_LABELS = ["全部省份", "全部城市", "全部区县", "全部街道"];
+const PUB_LABELS = ["不限", "不限", "不限", "不限"];
+initRegionGroup("home", HOME_LABELS, renderHome);
+initRegionGroup("pub", PUB_LABELS, showPubSummary);
 
 document.getElementById("home-search-btn").addEventListener("click", renderHome);
 document.getElementById("home-clear-btn").addEventListener("click", () => {
@@ -413,20 +423,20 @@ document.getElementById("home-clear-btn").addEventListener("click", () => {
   ["home-province", "home-city", "home-district", "home-street"].forEach(id => {
     document.getElementById(id).value = "";
   });
-  setOptions(document.getElementById("home-city"), [], "全部城市");
-  setOptions(document.getElementById("home-district"), [], "全部区县");
-  setOptions(document.getElementById("home-street"), [], "全部街道");
+  setOptions(document.getElementById("home-city"), [], HOME_LABELS[1]);
+  setOptions(document.getElementById("home-district"), [], HOME_LABELS[2]);
+  setOptions(document.getElementById("home-street"), [], HOME_LABELS[3]);
   renderHome();
 });
-document.getElementById("pub-submit-btn").addEventListener("click", validatePublish);
+document.getElementById("pub-submit-btn").addEventListener("click", showPubSummary);
 document.getElementById("pub-reset-btn").addEventListener("click", () => {
   ["pub-province", "pub-city", "pub-district", "pub-street"].forEach(id => {
     document.getElementById(id).value = "";
   });
-  setOptions(document.getElementById("pub-city"), [], "全部城市");
-  setOptions(document.getElementById("pub-district"), [], "全部区县");
-  setOptions(document.getElementById("pub-street"), [], "全部街道");
-  document.getElementById("pub-msg").className = "form-msg";
+  setOptions(document.getElementById("pub-city"), [], PUB_LABELS[1]);
+  setOptions(document.getElementById("pub-district"), [], PUB_LABELS[2]);
+  setOptions(document.getElementById("pub-street"), [], PUB_LABELS[3]);
+  showPubSummary();
 });
 
 document.querySelectorAll(".proto-tabs button").forEach(btn => {
