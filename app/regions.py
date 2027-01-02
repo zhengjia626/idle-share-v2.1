@@ -167,3 +167,62 @@ def region_fields_from(data, existing=None):
         values["province"], values["city"],
         values["district"], values["street"],
     )
+
+
+def provinces_list():
+    """返回全部省份名称列表（供首屏下拉渲染）。"""
+    return [entry["name"] for entry in load_index().get("provinces", [])]
+
+
+def all_cities():
+    """返回全部地级市名称集合（供发布 / 编辑页首屏渲染，无 JS 时可用）。
+
+    跨省加载全部 31 个省树，结果由进程缓存复用，首次打开页面时
+    解析一次即可。
+    """
+    cities = set()
+    for entry in load_index().get("provinces", []):
+        tree = load_province(entry["name"]) or {}
+        cities.update(tree.get("cities", {}).keys())
+    return sorted(cities)
+
+
+def cascade_options(province=None, city=None, district=None):
+    """返回首页四级联动下拉的选项，按已选省/市/区县逐级收窄。
+
+    无 JS 时，用户选择省/市/区县后提交表单，服务端按该值重渲染
+    下级选项，实现「逐级筛选」不依赖 JavaScript。
+    """
+    province = clean_region_value(province, "province")
+    city = clean_region_value(city, "city")
+    district = clean_region_value(district, "district")
+
+    cities, districts, streets = [], [], []
+    if province:
+        tree = load_province(province)
+        if tree:
+            cities = sorted(tree.get("cities") or {})
+            if city and city in tree["cities"]:
+                districts = sorted(tree["cities"][city])
+                if district and district in tree["cities"][city]:
+                    streets = tree["cities"][city][district]
+    return {
+        "province": provinces_list(),
+        "city": cities,
+        "district": districts,
+        "street": streets,
+    }
+
+
+def form_region_options():
+    """发布 / 编辑页的地区下拉选项（无 JS 可用时使用）。
+
+    首屏渲染全部省份与全部城市；区县 / 街道依赖前端 JS 按需加载，
+    可留空（表示「不限」）。服务端仍会对提交后的完整层级做校验。
+    """
+    return {
+        "province": provinces_list(),
+        "city": all_cities(),
+        "district": [],
+        "street": [],
+    }
