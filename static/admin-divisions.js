@@ -151,16 +151,25 @@
       street.addEventListener("change", notify);
     }
 
-    setOptions(province, [], values.province);
-    setOptions(city, [], values.city);
-    setOptions(district, [], values.district);
-    setOptions(street, [], values.street);
+    // serverRendered 为真时，省级选项已由服务端写入 HTML，跳过
+    // loadIndex，直接监听并按需加载下级；否则由 JS 全量渲染首屏。
+    if (!config.serverRendered) {
+      setOptions(province, [], values.province);
+      setOptions(city, [], values.city);
+      setOptions(district, [], values.district);
+      setOptions(street, [], values.street);
+    }
 
-    return loadIndex().then(function (index) {
-      var names = (index.provinces || []).map(function (entry) {
-        return entry.name;
-      });
-      setOptions(province, names, values.province);
+    return (config.serverRendered
+      ? Promise.resolve(null)
+      : loadIndex().then(function (index) {
+          var names = (index.provinces || []).map(function (entry) {
+            return entry.name;
+          });
+          setOptions(province, names, values.province);
+          return null;
+        })
+    ).then(function () {
       if (!values.province) {
         notify();
         return null;

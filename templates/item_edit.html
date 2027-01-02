@@ -27,9 +27,15 @@
     <div class="region-row">
       <select name="province" id="pub-province">
         <option value="">不限</option>
+        {% for p in regions.province %}
+          <option value="{{ p }}"{% if p == item.province %} selected{% endif %}>{{ p }}</option>
+        {% endfor %}
       </select>
       <select name="city" id="pub-city">
         <option value="">不限</option>
+        {% for c in regions.city %}
+          <option value="{{ c }}"{% if c == item.city %} selected{% endif %}>{{ c }}</option>
+        {% endfor %}
       </select>
       <select name="district" id="pub-district">
         <option value="">不限</option>
@@ -62,6 +68,7 @@
         district: {{ (item.district or "")|tojson }},
         street: {{ (item.street or "")|tojson }}
       },
+      serverRendered: true,
       onChange: function (values, error) {
         if (error) {
           msg.className = 'form-msg err';

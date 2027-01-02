@@ -27,9 +27,15 @@
     <div class="region-row">
       <select name="province" id="pub-province">
         <option value="">不限</option>
+        {% for p in regions.province %}
+          <option value="{{ p }}">{{ p }}</option>
+        {% endfor %}
       </select>
       <select name="city" id="pub-city">
         <option value="">不限</option>
+        {% for c in regions.city %}
+          <option value="{{ c }}">{{ c }}</option>
+        {% endfor %}
       </select>
       <select name="district" id="pub-district">
         <option value="">不限</option>
@@ -57,6 +63,7 @@
       district: document.getElementById('pub-district'),
       street: document.getElementById('pub-street'),
       values: {},
+      serverRendered: true,
       onChange: function (values, error) {
         if (error) {
           msg.className = 'form-msg err';

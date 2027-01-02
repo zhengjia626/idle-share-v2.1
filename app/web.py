@@ -37,6 +37,7 @@ from .items import (
     upload_item_image_file,
     update_item_fields,
 )
+from . import regions
 from .requests import (
     serialize_request,
     create_request_for_user,
@@ -323,6 +324,7 @@ def index():
         "SELECT name FROM Category ORDER BY name"
     ).fetchall()
     categories = [row["name"] for row in cat_rows]
+    region_options = regions.cascade_options(province, city, district)
     pagination = build_pagination(request.args, total, per_page, page)
     return render_template(
         "index.html",
@@ -338,6 +340,7 @@ def index():
         per_page=per_page,
         total=total,
         pagination=pagination,
+        region_options=region_options,
     )
 
 
@@ -399,8 +402,11 @@ def new_item_page():
         "SELECT name FROM Category ORDER BY id"
     ).fetchall()
     categories = [row["name"] for row in rows]
-    # 行政区划下拉由前端按需 fetch static/admin-divisions/，不再内联
-    return render_template("item_new.html", categories=categories)
+    return render_template(
+        "item_new.html",
+        categories=categories,
+        regions=regions.form_region_options(),
+    )
 
 
 @web_bp.route("/items/new", methods=["POST"])
@@ -468,9 +474,11 @@ def edit_item_page(item_id):
             "SELECT name FROM Category ORDER BY id"
         ).fetchall()
     ]
-    # 行政区划下拉由前端按需 fetch static/admin-divisions/，不再内联
     return render_template(
-        "item_edit.html", item=data, categories=categories
+        "item_edit.html",
+        item=data,
+        categories=categories,
+        regions=regions.form_region_options(),
     )
 
 
