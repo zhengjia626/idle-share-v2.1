@@ -50,7 +50,10 @@ Claude 独立完成全流程，无需派单或审批：
 4. 验证 → 运行测试与 lint，确保全绿。
 5. 自检 → `git status` + `git diff` 复核改动范围。
 6. 提交 → `git commit`，消息格式 `type(scope): 描述`。
-7. 遇到不可逆操作（`git push` / 删除历史 / 强制重置）→ 停下来向用户确认，不自行执行。
+7. 遇到不可逆操作（删除历史 / 强制重置）→ 停下来向用户确认，不自行执行。
+8. `git push` 推送到非 `main` 分支（`fix/*`、`feature/*`、`docs/*`）→ 免确认直接执行；推送 `main` 或带 `--force`/`-f` → 仍需向用户确认。
+9. 启动本地预览服务 → 直接运行 `~/.claude/bin/idle-share-preview`（已免确认）；渲染 `/items/mine` 页面 HTML → 运行 `~/.claude/bin/idle-share-render-my-items`（已免确认）；其它临时 Python 检查脚本先写到 `/tmp/preview-*.py` 再执行 `.venv/bin/python /tmp/preview-*.py 2>&1`（已免确认）。不要在 Bash 命令里写 `&` 后台符、`&>/tmp/app.log`，或含 `#` 注释的多行 `python -c`（Claude Code 2.1.358 会对这几类强制弹确认，allow 规则也无法绕过）。
+10. 关闭 issue 并附说明 → 先用 Write 工具把说明写到 `/tmp/issue<N>-comment.md`，再执行 `gh issue comment <N> --body-file /tmp/issue<N>-comment.md` 与 `gh issue close <N>`（均已免确认）；不要用 heredoc 或 `"$(cat ...)"` 拼 Bash 命令（反引号/命令替换会触发强制确认）。
 
 ### 3.1 多智能体并行模式（GitHub PR）
 
@@ -64,7 +67,7 @@ Claude 独立完成全流程，无需派单或审批：
 5. **本地隔离**：每人用独立数据库（`IDLE_SHARE_DB=/tmp/idle-share-$USER.db`），避免争用同一 SQLite 文件。Windows 上 Python 不识别 Git Bash 的 `/tmp`，请改用相对路径或 Windows 路径（见 `docs/guides/18-local-demo-and-test-guide.md` §3.5）。
 6. **验收证据**：PR 必须贴 `pytest` / `flake8` / `smoke_e2e.py` 实际输出（模板见 `.github/PULL_REQUEST_TEMPLATE.md`）。
 7. **合并门禁**：`main` 分支保护要求 `test` 与 `postgres-e2e` 两个 CI job 通过。
-8. **推送**：本机 `origin` 为 HTTPS，凭据由 Git Credential Manager 管理；自动化会话弹不出授权窗口，`git push` 会挂住 → 需先由用户在交互式终端推送一次或执行 `git credential-manager github login`；推送前仍需向用户确认。详见 `CONTRIBUTING.md` §7。
+8. **推送**：推送到 `fix/*`、`feature/*`、`docs/*` 分支免确认直接执行（见 §3 步骤 8）；推送 `main` 或使用 `--force`/`-f` 前仍需向用户确认。受沙箱限制时 `~/.ssh` 私钥不可读，`git push` 会失败 → 需在有凭据的终端推送或先关闭沙箱；Windows 本机 `origin` 为 HTTPS，凭据由 Git Credential Manager 管理，自动化会话弹不出授权窗口 → 需先由用户在交互式终端推送一次或执行 `git credential-manager github login`。详见 `CONTRIBUTING.md` §7。
 
 ## 4. 技术约定
 

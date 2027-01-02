@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向三 · 大图画册风 — Idle Share UI 原型</title>
+<style>
+:root {
+  --paper: #f3f1eb;
+  --white: #faf9f5;
+  --ink: #1c2b26;
+  --muted: #6d7872;
+  --line: #d9d7ce;
+  --accent: #9c5b3c;
+  --olive: #566b52;
+  --serif: Georgia, "Songti SC", "STSong", "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.65; }
+h1, h2, h3, .brand, .num { font-family: var(--serif); font-weight: 400; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; }
+
+.proto-bar {
+  background: #14201c; color: #e8e6df; padding: 9px 22px;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px;
+}
+.proto-bar strong { font-size: 14px; color: #fff; }
+.proto-bar .links { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.proto-bar a { color: #c8cec9; border: 1px solid #3c4d46; padding: 3px 11px; border-radius: 2px; }
+.proto-bar a:hover, .proto-bar a.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.proto-bar .hint { color: #97a49d; }
+
+.screen-tabs { display: flex; justify-content: center; gap: 6px; padding: 18px 16px 0; }
+.screen-tabs button {
+  border: 1px solid var(--line); background: transparent; color: var(--muted);
+  padding: 6px 18px; cursor: pointer; font-size: 13px; border-radius: 2px; white-space: nowrap;
+}
+.screen-tabs button.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* 顶部刊头 */
+.masthead { max-width: 1200px; margin: 0 auto; padding: 26px 32px 18px; border-bottom: 1px solid var(--ink); }
+.masthead-top { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.brand { font-size: 30px; letter-spacing: 1px; }
+.brand span { font-family: var(--sans); font-size: 10px; letter-spacing: 3px; color: var(--muted); display: block; text-transform: uppercase; }
+.nav-links { display: flex; gap: 24px; align-items: center; font-size: 13px; }
+.nav-links a { padding-bottom: 3px; border-bottom: 1px solid transparent; color: var(--muted); }
+.nav-links a:hover, .nav-links a.on { color: var(--ink); border-color: var(--ink); }
+.nav-links .cta { border: 1px solid var(--ink); padding: 7px 16px; color: var(--ink); }
+.nav-links .cta:hover { background: var(--ink); color: var(--paper); }
+.badge { background: var(--accent); color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 2px; margin-left: 4px; }
+.user { color: var(--muted); font-size: 12px; border-left: 1px solid var(--line); padding-left: 18px; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px 70px; }
+
+/* 首页开篇 */
+.editorial-hero {
+  display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center;
+  padding: 52px 0 46px; border-bottom: 1px solid var(--line);
+}
+.editorial-hero .kicker { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); }
+.editorial-hero h1 { font-size: 52px; line-height: 1.18; margin: 14px 0 18px; letter-spacing: -1px; }
+.editorial-hero h1 em { font-style: italic; color: var(--accent); }
+.editorial-hero p { color: var(--muted); max-width: 420px; font-size: 15px; }
+.hero-actions { display: flex; gap: 14px; margin-top: 26px; align-items: center; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 11px 24px; border: 1px solid var(--ink); border-radius: 2px;
+  cursor: pointer; font-size: 13px; letter-spacing: .5px;
+}
+.btn-primary { background: var(--ink); color: var(--paper); }
+.btn-primary:hover { background: var(--accent); border-color: var(--accent); }
+.btn-outline { background: transparent; color: var(--ink); }
+.btn-outline:hover { background: var(--white); }
+.hero-art {
+  aspect-ratio: 4 / 3; background: #e7e3d8; border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center; position: relative;
+}
+.hero-art svg { width: 58%; height: 58%; }
+.hero-art caption {
+  position: absolute; bottom: 12px; right: 14px; font-size: 11px;
+  letter-spacing: 1px; color: var(--muted); font-family: var(--serif);
+}
+
+/* 分类与筛选 */
+.filter-row { display: flex; align-items: center; gap: 22px; padding: 22px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.filter-row .chips { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; }
+.filter-row .chips span { color: var(--muted); cursor: pointer; padding-bottom: 2px; }
+.filter-row .chips span.on { color: var(--ink); border-bottom: 1px solid var(--ink); }
+.filter-row .search { margin-left: auto; border-bottom: 1px solid var(--line); display: flex; align-items: center; }
+.filter-row input { border: 0; background: transparent; outline: 0; padding: 6px 4px; width: 200px; font-size: 13px; color: var(--ink); }
+.filter-row button { border: 0; background: transparent; cursor: pointer; color: var(--accent); font-size: 12px; letter-spacing: 1px; }
+
+.section-title { display: flex; align-items: baseline; justify-content: space-between; margin: 34px 0 22px; }
+.section-title h2 { font-size: 26px; margin: 0; }
+.section-title small { font-size: 11px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+
+/* 非对称画册网格 */
+.gallery-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 32px 28px; }
+.piece { grid-column: span 2; }
+.piece.feature { grid-column: span 4; display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; align-items: center; }
+.piece.wide { grid-column: span 3; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: center; }
+.frame { background: #e7e3d8; border: 1px solid var(--line); position: relative; overflow: hidden; }
+.frame svg { width: 100%; height: 100%; display: block; }
+.piece:not(.feature):not(.wide) .frame { aspect-ratio: 4 / 5; }
+.piece.feature .frame { aspect-ratio: 16 / 10; }
+.piece.wide .frame { aspect-ratio: 5 / 4; }
+.frame .num {
+  position: absolute; left: 12px; top: 10px; font-size: 13px; color: var(--ink);
+  background: rgba(250,249,245,.9); padding: 2px 8px;
+}
+.frame .method {
+  position: absolute; right: 12px; bottom: 12px; font-size: 10px; letter-spacing: 1.5px;
+  text-transform: uppercase; background: var(--ink); color: var(--paper); padding: 4px 9px;
+}
+.piece .meta-line { display: flex; gap: 10px; font-size: 11px; letter-spacing: 1.4px; color: var(--accent); text-transform: uppercase; margin: 12px 0 6px; }
+.piece h3 { font-size: 21px; margin: 0 0 6px; line-height: 1.3; }
+.piece.feature h3 { font-size: 30px; }
+.piece .excerpt { color: var(--muted); font-size: 13px; margin: 0; }
+.piece .foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.piece .foot b { color: var(--ink); font-weight: 500; }
+.pager { display: flex; justify-content: space-between; align-items: center; margin-top: 38px; padding-top: 18px; border-top: 1px solid var(--ink); font-size: 12px; letter-spacing: 1px; color: var(--muted); }
+.pager b { color: var(--ink); }
+
+/* 详情页 */
+.detail { display: grid; grid-template-columns: 1.3fr .7fr; gap: 54px; padding-top: 34px; align-items: start; }
+.detail-frame { background: #e7e3d8; border: 1px solid var(--line); aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; position: relative; }
+.detail-frame svg { width: 55%; height: 55%; }
+.detail-frame .num { position: absolute; left: 16px; top: 14px; font-family: var(--serif); font-size: 18px; }
+.thumb-strip { display: flex; gap: 10px; margin-top: 12px; }
+.thumb-strip div { width: 74px; height: 74px; background: #e7e3d8; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+.thumb-strip div.on { border: 2px solid var(--ink); }
+.thumb-strip svg { width: 44px; height: 44px; }
+.detail-copy .kicker { font-size: 11px; letter-spacing: 2.5px; color: var(--accent); text-transform: uppercase; }
+.detail-copy h1 { font-size: 40px; line-height: 1.2; margin: 10px 0 18px; }
+.detail-copy .lede { font-size: 15px; color: var(--sub, #47544e); border-left: 2px solid var(--accent); padding-left: 16px; margin: 0 0 24px; }
+.specs { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+.specs div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.specs div:nth-last-child(-n+2) { border-bottom: 0; }
+.specs small { display: block; font-size: 10px; letter-spacing: 1.6px; color: var(--muted); text-transform: uppercase; }
+.specs b { font-weight: 500; font-size: 14px; }
+.request-block { background: var(--white); border: 1px solid var(--line); padding: 22px 24px; }
+.request-block h3 { font-size: 20px; margin: 0 0 4px; }
+.request-block .sub { color: var(--muted); font-size: 12px; margin: 0 0 18px; }
+label { display: block; font-size: 11px; letter-spacing: 1.3px; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.field { margin-bottom: 16px; }
+input[type=text], select, textarea {
+  width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent;
+  padding: 8px 2px; outline: 0; color: var(--ink); border-radius: 0;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+.request-block .btn { width: 100%; }
+.note { font-size: 11px; color: var(--muted); margin: 12px 0 0; }
+
+/* 发布页 */
+.publish { display: grid; grid-template-columns: 1fr 320px; gap: 56px; padding-top: 34px; align-items: start; }
+.publish h1 { font-size: 42px; margin: 6px 0 10px; }
+.publish .lede { color: var(--muted); margin: 0 0 28px; }
+.kicker { font-size: 11px; letter-spacing: 2.5px; color: var(--accent); text-transform: uppercase; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.drop {
+  border: 1px dashed var(--line); padding: 28px; text-align: center; margin-bottom: 26px;
+  color: var(--muted); font-size: 12px; letter-spacing: .5px; background: var(--white);
+}
+.drop b { display: block; font-family: var(--serif); font-size: 18px; font-weight: 400; color: var(--ink); margin-bottom: 4px; }
+.aside-note { border-top: 1px solid var(--ink); padding-top: 18px; }
+.aside-note h3 { font-size: 19px; margin: 0 0 10px; }
+.aside-note p { font-size: 13px; color: var(--muted); }
+.aside-note .sample { margin-top: 20px; background: #e7e3d8; border: 1px solid var(--line); aspect-ratio: 4 / 5; display: flex; align-items: center; justify-content: center; }
+.aside-note .sample svg { width: 55%; height: 55%; }
+.disclaimer { text-align: center; font-size: 11px; letter-spacing: 1px; color: var(--muted); margin-top: 34px; }
+@media (max-width: 900px) {
+  .editorial-hero, .detail, .publish { grid-template-columns: 1fr; }
+  .gallery-grid { grid-template-columns: 1fr 1fr; }
+  .piece, .piece.feature, .piece.wide { grid-column: span 2; display: block; }
+  .editorial-hero h1 { font-size: 38px; }
+  .masthead { padding: 20px 18px 16px; }
+  .wrap { padding: 0 18px 50px; }
+  .nav-links { flex-wrap: wrap; gap: 10px; }
+  .nav-links a { white-space: nowrap; }
+  .user { display: none; }
+  .screen-tabs { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .gallery-grid, .row, .specs { grid-template-columns: 1fr; }
+  .editorial-hero h1 { font-size: 32px; }
+}
+</style>
+</head>
+<body>
+<div class="proto-bar">
+  <strong>Idle Share · 参考原型 3/3：大图画册风</strong>
+  <span class="hint">衬线排版 / 大留白 / 非对称图片网格</span>
+  <div class="links">
+    <a href="index.html">方案对比</a>
+    <a href="01-warm-market.html">温暖市集风</a>
+    <a href="02-clean-utility.html">清爽效率风</a>
+    <a class="active" href="03-editorial-gallery.html">大图画册风</a>
+  </div>
+</div>
+
+<div class="screen-tabs">
+  <button class="active" data-screen="home">首页</button>
+  <button data-screen="detail">物品详情</button>
+  <button data-screen="publish">发布物品</button>
+</div>
+
+<div class="screen active" id="screen-home">
+  <header class="masthead">
+    <div class="masthead-top">
+      <a class="brand" href="#">Idle Share<span>Objects Worth Passing On</span></a>
+      <nav class="nav-links">
+        <a class="on" href="#">首页</a>
+        <a class="cta" href="#" data-go="publish">发布物品</a>
+        <a href="#">我的物品</a>
+        <a href="#">消息通知<span class="badge">3</span></a>
+        <a href="#">个人中心</a>
+        <span class="user">linxiao</span>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="editorial-hero">
+      <div>
+        <div class="kicker">Issue 01 · 闲置好物志</div>
+        <h1>好东西，<br>值得<em>再被使用</em>一次。</h1>
+        <p>一件家具、一本书、一辆通勤车，都曾陪伴过某段生活。把它交给下一位需要的人，用交换或直接申领，续写新的故事。</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" data-go="publish">发布我的闲置</button>
+          <button class="btn btn-outline" data-go="detail">浏览本期物品</button>
+        </div>
+      </div>
+      <div class="hero-art">
+        <svg viewBox="0 0 120 120" fill="none" stroke="#9c5b3c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="20" y="38" width="80" height="12" rx="2" fill="#d8c4ab"/><path d="M29 50v44M91 50v44M29 70h62"/><circle cx="60" cy="26" r="6"/>
+        </svg>
+        <caption>图 01 · 白橡木小方桌</caption>
+      </div>
+    </section>
+
+    <div class="filter-row">
+      <div class="chips"><span class="on">全部</span><span>图书</span><span>家具</span><span>家电</span><span>户外</span><span>数码</span><span>服饰</span></div>
+      <div class="search"><input type="text" placeholder="搜索名称或描述"><button>SEARCH</button></div>
+    </div>
+
+    <div class="section-title"><h2>本期在分享</h2><small>5 objects available</small></div>
+    <div class="gallery-grid">
+      <a class="piece feature" href="#" data-go="detail">
+        <div class="frame"><span class="num">01</span><span class="method">自提 · 家具</span>
+          <svg viewBox="0 0 120 120" fill="none" stroke="#7d5b42" stroke-width="2.6" stroke-linejoin="round"><rect x="22" y="38" width="76" height="12" rx="3" fill="#d8c4ab"/><path d="M31 50v42M89 50v42M31 68h58"/></svg>
+        </div>
+        <div>
+          <div class="meta-line">家具 · 正常</div>
+          <h3>宜家白橡木小方桌</h3>
+          <p class="excerpt">用了半年，桌面无划痕。55×55cm 的小尺寸，适合小户型餐桌、床头或阳台花架。</p>
+          <div class="foot"><span>linxiao</span><b>查看详情 →</b></div>
+        </div>
+      </a>
+      <a class="piece wide" href="#" data-go="detail">
+        <div class="frame"><span class="num">02</span><span class="method">线下交换 · 户外</span>
+          <svg viewBox="0 0 120 120" fill="none" stroke="#566b52" stroke-width="2.6" stroke-linecap="round"><circle cx="32" cy="80" r="16"/><circle cx="90" cy="80" r="16"/><path d="M32 80l18-30h24l16 30M50 50l10 30h30M44 44h14"/></svg>
+        </div>
+        <div>
+          <div class="meta-line">户外 · 正常</div>
+          <h3>捷安特通勤自行车</h3>
+          <p class="excerpt">日常通勤两年，刹车与变速已保养，附车锁。欢迎以物易物。</p>
+          <div class="foot"><span>发布于 12-30</span><b>查看详情 →</b></div>
+        </div>
+      </a>
+      <a class="piece" href="#" data-go="detail">
+        <div class="frame"><span class="num">03</span><span class="method">邮寄 · 图书</span>
+          <svg viewBox="0 0 120 120" fill="none" stroke="#9c5b3c" stroke-width="2.6" stroke-linejoin="round"><rect x="32" y="22" width="56" height="76" rx="3" fill="#dfd6c8"/><path d="M40 22v76M50 42h28M50 54h22M50 66h26"/></svg>
+        </div>
+        <div class="meta-line">图书 · 正常</div>
+        <h3>《人类简史》精装版</h3>
+        <p class="excerpt">品相九成新，无划线，可换同类型社科书。</p>
+        <div class="foot"><span>发布于 12-30</span><b>查看详情 →</b></div>
+      </a>
+      <a class="piece wide" href="#" data-go="detail">
+        <div class="frame"><span class="num">04</span><span class="method">自提 · 家具</span>
+          <svg viewBox="0 0 120 120" fill="none" stroke="#566b52" stroke-width="2.6" stroke-linecap="round"><path d="M38 30l10 36h36M38 30l-8 36h54v16M48 66l-12 32M74 66l12 32M40 82h42"/></svg>
+        </div>
+        <div>
+          <div class="meta-line">家具 · 正常</div>
+          <h3>折叠办公椅</h3>
+          <p class="excerpt">可折叠收纳，网布坐面，适合临时工位。</p>
+          <div class="foot"><span>发布于 12-30</span><b>查看详情 →</b></div>
+        </div>
+      </a>
+      <a class="piece" href="#" data-go="detail">
+        <div class="frame"><span class="num">05</span><span class="method">自提 · 户外</span>
+          <svg viewBox="0 0 120 120" fill="none" stroke="#9c5b3c" stroke-width="2.6" stroke-linecap="round"><path d="M42 30h36v54a12 12 0 0 1-12 12H54a12 12 0 0 1-12-12z" fill="#dfd6c8"/><path d="M78 42h8a10 10 0 0 1 0 20h-8M48 30V22h24v8"/></svg>
+        </div>
+        <div class="meta-line">户外 · 正常</div>
+        <h3>水杯</h3>
+        <p class="excerpt">500ml 保温杯，已彻底清洗，杯盖完好。</p>
+        <div class="foot"><span>发布于 12-30</span><b>查看详情 →</b></div>
+      </a>
+    </div>
+    <div class="pager"><span>PAGE 01 / 02</span><b>下一页 →</b></div>
+  </main>
+</div>
+
+<div class="screen" id="screen-detail">
+  <header class="masthead">
+    <div class="masthead-top">
+      <a class="brand" href="#">Idle Share<span>Objects Worth Passing On</span></a>
+      <nav class="nav-links">
+        <a href="#" data-go="home">首页</a><a class="cta" href="#" data-go="publish">发布物品</a>
+        <a href="#">我的物品</a><a href="#">消息通知<span class="badge">3</span></a><a href="#">个人中心</a>
+        <span class="user">linxiao</span>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="detail">
+      <div>
+        <div class="detail-frame"><span class="num">01</span>
+          <svg viewBox="0 0 120 120" fill="none" stroke="#7d5b42" stroke-width="2.4" stroke-linejoin="round"><rect x="22" y="38" width="76" height="12" rx="3" fill="#d8c4ab"/><path d="M31 50v42M89 50v42M31 68h58"/></svg>
+        </div>
+        <div class="thumb-strip"><div class="on"><svg viewBox="0 0 120 120" fill="none" stroke="#7d5b42" stroke-width="4"><rect x="22" y="38" width="76" height="12" rx="3"/><path d="M31 50v42M89 50v42"/></svg></div><div><svg viewBox="0 0 120 120" fill="none" stroke="#7d5b42" stroke-width="4"><rect x="28" y="44" width="64" height="32" rx="3"/><path d="M36 76v24M84 76v24"/></svg></div></div>
+      </div>
+      <div class="detail-copy">
+        <div class="kicker">家具 · 编号 06</div>
+        <h1>宜家白橡木小方桌</h1>
+        <p class="lede">用了半年，桌面无划痕，边角完好。55×55cm 的小尺寸，适合小户型餐桌、床头或阳台花架。</p>
+        <div class="specs">
+          <div><small>分类</small><b>家具</b></div>
+          <div><small>状态</small><b>正常</b></div>
+          <div><small>交付方式</small><b>自提</b></div>
+          <div><small>发布时间</small><b>2026-12-30 14:01</b></div>
+        </div>
+        <div class="request-block">
+          <h3>发起交换或申领</h3>
+          <p class="sub">由 linxiao 发布 · 提交后可进入协商对话</p>
+          <div class="field"><label>请求类型</label><select><option>交换（以物易物）</option><option>直接申领</option></select></div>
+          <div class="field"><label>交换物</label><select><option>— 从我的物品中选择 —</option><option>《人类简史》精装版</option><option>水杯</option></select></div>
+          <div class="field"><label>交付方式</label><select><option>自提</option><option>邮寄</option><option>线下交换</option></select></div>
+          <button class="btn btn-primary">发起请求</button>
+          <p class="note">发起后可在「消息通知」中查看对方回复与协商记录。</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="screen" id="screen-publish">
+  <header class="masthead">
+    <div class="masthead-top">
+      <a class="brand" href="#">Idle Share<span>Objects Worth Passing On</span></a>
+      <nav class="nav-links">
+        <a href="#" data-go="home">首页</a><a class="cta" href="#" data-go="publish">发布物品</a>
+        <a href="#">我的物品</a><a href="#">消息通知<span class="badge">3</span></a><a href="#">个人中心</a>
+        <span class="user">linxiao</span>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="publish">
+      <div>
+        <div class="kicker">New Entry · 发布闲置</div>
+        <h1>为它写一张卡片</h1>
+        <p class="lede">一张好照片、几句真实描述，就能让它遇见下一位主人。</p>
+        <div class="drop"><b>＋ 添加照片</b>支持 jpg / png，单张不超过 5MB；首张作为封面</div>
+        <div class="field"><label>物品名称</label><input type="text" placeholder="例如：宜家白橡木小方桌"></div>
+        <div class="row">
+          <div class="field"><label>分类</label><select><option>家具</option><option>图书</option><option>家电</option><option>户外</option><option>数码</option><option>服饰</option></select></div>
+          <div class="field"><label>期望成交方式</label><select><option>自提</option><option>邮寄</option><option>线下交换</option></select></div>
+        </div>
+        <div class="field"><label>描述</label><textarea rows="4" placeholder="成色、尺寸、使用痕迹、期望交换的物品……"></textarea></div>
+        <button class="btn btn-primary">发布物品</button>
+      </div>
+      <aside class="aside-note">
+        <h3>关于展示</h3>
+        <p>首页以画册式网格呈现，封面图与第一段描述会作为卡片摘要。图片越清晰，越容易被看到与申领。</p>
+        <div class="sample">
+          <svg viewBox="0 0 120 120" fill="none" stroke="#7d5b42" stroke-width="2.6" stroke-linejoin="round"><rect x="22" y="38" width="76" height="12" rx="3" fill="#d8c4ab"/><path d="M31 50v42M89 50v42M31 68h58"/></svg>
+        </div>
+        <p style="font-size:11px;margin-top:8px">示例：卡片封面效果</p>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<p class="disclaimer">静态视觉参考原型 · 示意图替代真实物品照片 · 不连接项目后端</p>
+<script>
+function show(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + name));
+  document.querySelectorAll('.screen-tabs button').forEach(b => b.classList.toggle('active', b.dataset.screen === name));
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+document.querySelectorAll('.screen-tabs button').forEach(b => b.onclick = () => show(b.dataset.screen));
+document.querySelectorAll('[data-go]').forEach(el => el.onclick = e => { e.preventDefault(); show(el.dataset.go); });
+</script>
+</body>
+</html>
