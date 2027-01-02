@@ -216,6 +216,36 @@ ps eww -p <PID> | tr ' ' '\n' | grep IDLE_SHARE
 
 下次启动前务必重新执行 `lsof -i :5001 -P -n` 确认端口已释放。
 
+### 3.5 Windows 本机：手动启动与安全停止
+
+Windows 上 **Python 不识别 Git Bash 的 `/tmp` 路径**：若按 §3.1 用
+`--db /tmp/idle-share-demo.db` 种子化，再用同一路径启动，`app.py` 实际连的是
+仓库目录下默认的 `idle_share.db`（空库），登录演示账号会报
+`Invalid username or password`。请改用**相对路径**：
+
+```bash
+# 1) 生成演示数据到仓库目录（idle_share.db / uploads 均被 .gitignore 忽略）
+python scripts/seed_demo_data.py --db idle_share.db --uploads uploads --reset
+
+# 2) 启动站点（默认 127.0.0.1:5001，库与上传目录走默认值）
+python app.py
+```
+
+打开 <http://127.0.0.1:5001/>，账号 `linxiao` / `chenmo` / `suqing`，密码 `demo1234`。
+
+**安全停止**（务必按 PID 精确停止）：
+
+```bash
+netstat -ano | findstr :5001        # 找到监听 5001 的 PID（可能有多个残留实例）
+taskkill //PID <pid> //F
+```
+
+> **禁止** `taskkill //F //IM python.exe` 之类批量杀进程——会连带杀掉本机其它以
+> Python 运行的守护进程（本项目曾因此误杀 `claude-router`，导致后续请求全部
+> `ECONNREFUSED`，见 `docs/guides/19-claude-model-routing-guide.md` §7.1）。
+
+常见坑：端口被旧实例占用时新实例起不来；先按上面的方式确认 5001 已释放再启动。
+
 ## 4. 演示账号与数据覆盖
 
 三个演示账号密码统一为 `demo1234`：
@@ -348,6 +378,8 @@ seed 演示数据集（`scripts/seed_demo_data.py`）由 `tests/test_seed_demo_d
 |---|---|
 | 端口被占用 / 连不上 | 先查残留进程：`lsof -i :5001 -P -n`，有旧实例则 `kill <PID>`。换端口（`IDLE_SHARE_PORT=5002`）只是绕开，浏览器地址也要同步改，且旧进程仍可能抢占原地址 |
 | 登录演示账号报 401 `Invalid username or password` | 实际连的不是演示库。确认 `IDLE_SHARE_DB=/tmp/idle-share-demo.db`（不是仓库内 `idle_share.db`，后者只有 `demo`/`guest`/`elecfan`），且已执行 seed |
+| Windows 上按 §3.1 用 `/tmp/...` 启动后登录报 401 | Windows Python 不识别 Git Bash 的 `/tmp`，实际连到仓库内的空库 `idle_share.db`；改用相对路径，见 §3.5 |
+| 停掉演示服务后本机其它程序连不上（`ECONNREFUSED`） | 用了批量杀 Python 进程，误伤本机守护进程；按 §3.5 用 `netstat -ano \| findstr :5001` + `taskkill //PID <pid> //F` 精确停止 |
 | 登录失败返回 JSON 而非错误页 | 连到了旧代码进程（旧版本无页面错误处理器 `render_page_error`）。`lsof -i :5001 -P -n` 排查残留实例 |
 | 页面能打开但数据是旧的 | 同上，旧进程占用了更精确的监听地址（具体 IP 优先于 `0.0.0.0`） |
 | 列表有物品但图片 404 | `IDLE_SHARE_UPLOAD_DIR` 必须与 seed 时的 `--uploads` 一致 |
